@@ -1,11 +1,11 @@
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import os
 import json
 import streamlit as st
-from src.llm_providers import LLMProviderManager
+from llm_providers import LLMProviderManager
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -20,13 +20,9 @@ import importlib
 from types import ModuleType
 
 # --- LLM Model Selection ---
-# Import LLM provider logic
-import sys
-sys.path.append(str(Path(__file__).resolve().parent.parent / "src"))
-from llm_providers import get_available_models, choose_llm
-
-# Get available LLM models (customize as needed)
-AVAILABLE_LLM_MODELS = get_available_models() if callable(get_available_models) else ["gpt-4o", "llama-3.3-70b-versatile"]
+llm_manager = LLMProviderManager()
+available_models_dict = llm_manager.get_available_models(show_all=False)
+AVAILABLE_LLM_MODELS = list(available_models_dict.keys())
 
 # --- UI ---
 st.title("Offline WIC Data Q&A Test App (Prompt Cycling)")
@@ -40,7 +36,7 @@ docs_dir = project_root / "assets" / "attached_assets"
 
 if not all_data_path.exists():
     st.error(f"Data file not found: {all_data_path}")
-    return
+    st.stop()
 all_data = load_all_data(all_data_path)
 wic_docs = extract_text_from_pdfs(docs_dir)
 if not PyPDF2:
@@ -406,7 +402,8 @@ def main():
                 if not summaries_file:
                     st.warning("No summaries file from db_lookup; skipping llm_synthesis.")
                     continue
-                result, meta = run_fn(query=None, data=None, prompt_templates=selected_prompts, summaries_file=summaries_file, llm_model=llm_model)
+                # Pass llm_manager and selected model to llm_synthesis
+                result, meta = run_fn(query=None, data=None, prompt_templates=selected_prompts, summaries_file=summaries_file, llm_model=llm_model, llm_manager=llm_manager)
                 st.write("Final LLM Synthesis Result:")
                 st.code(result)
                 st.write("Provenance:")
