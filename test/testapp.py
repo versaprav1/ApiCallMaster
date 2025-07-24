@@ -1,4 +1,6 @@
 import sys
+import sys
+print("PYTHONPATH:", sys.path)
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
@@ -8,6 +10,10 @@ import streamlit as st
 from llm_providers import LLMProviderManager
 from dotenv import load_dotenv
 load_dotenv()
+
+def load_all_data(json_path):
+    with open(json_path, 'r', encoding='utf-8') as f:
+        return json.load(f)
 
 try:
     import PyPDF2
@@ -19,71 +25,7 @@ from datetime import datetime
 import importlib
 from types import ModuleType
 
-# --- LLM Model Selection ---
-llm_manager = LLMProviderManager()
-available_models_dict = llm_manager.get_available_models(show_all=False)
-AVAILABLE_LLM_MODELS = list(available_models_dict.keys())
-
-# --- UI ---
-st.title("Offline WIC Data Q&A Test App (Prompt Cycling)")
-
-llm_model = st.selectbox("Select LLM Model", AVAILABLE_LLM_MODELS, index=0)
-
-# Robust path resolution for data and docs
-project_root = Path(__file__).resolve().parent.parent
-all_data_path = project_root / "assets" / "attached_assets" / "all_data_1750940968693.json"
-docs_dir = project_root / "assets" / "attached_assets"
-
-if not all_data_path.exists():
-    st.error(f"Data file not found: {all_data_path}")
-    st.stop()
-all_data = load_all_data(all_data_path)
-wic_docs = extract_text_from_pdfs(docs_dir)
-if not PyPDF2:
-    st.warning("PyPDF2 is not installed. PDF extraction will not work. Only file names will be shown.")
-
-user_question = st.text_area("Enter your question:", "List all interfaces related to SAP.", height=80)
-chunk_size = st.slider("Chunk size", min_value=10, max_value=500, value=100, step=10)
-
-# --- Prompt Templates ---
-PROMPT_TEMPLATES = [
-    "Extract all interface names, types, senders, and receivers from this data.",
-    "Group all interfaces by their type. For each type, list the interface names and their senders/receivers.",
-    "List all interfaces where the sender or receiver is SAP.",
-    "Summarize all unique senders and receivers in this data.",
-    "For each interface, show all nested items and their inventory details.",
-    "List all API products along with their associated proxies and data sources.",
-    "Get all service bus topics and their associated resource groups.",
-    "Find all systems with their corresponding data sources and proxies.",
-    "Show me all inventories created in the last 7 days.",
-    "List all inventories with their associated tags.",
-    "Show me all connections between systems and their data flow counts.",
-    "Find all inventories tagged as 'Critical' with their associated systems.",
-    "Show inventory creation trends by month with change frequency.",
-    "Analyze data flow patterns with their associated properties and types.",
-    "Give me a complete system health overview with inventory and flow metrics."
-]
-
-selected_prompts = st.multiselect("Prompt Templates\nSelect prompt templates to use (or add your own below):", PROMPT_TEMPLATES, default=PROMPT_TEMPLATES[:3])
-custom_prompt = st.text_area("Or enter a custom prompt (optional):", "")
-if custom_prompt.strip():
-    selected_prompts.append(custom_prompt.strip())
-
-# Load extra prompt templates from custom_examples.json
-try:
-    with open("custom_examples.json", "r", encoding="utf-8") as f:
-        custom_examples = json.load(f)
-    extra_prompts = [ex["question"] for ex in custom_examples.get("examples", []) if "question" in ex]
-    # Avoid duplicates
-    PROMPT_TEMPLATES += [q for q in extra_prompts if q not in PROMPT_TEMPLATES]
-except Exception as e:
-    # If file not found or invalid, skip
-    pass
-
-def load_all_data(json_path):
-    with open(json_path, 'r', encoding='utf-8') as f:
-        return json.load(f)
-
+# Move all UI elements to main() function to avoid duplicates
 def extract_text_from_pdfs(docs_dir):
     docs_text = []
     for pdf_file in Path(docs_dir).glob("WIC*.pdf"):
@@ -122,15 +64,23 @@ def model_rank(model):
 
 def load_methods():
     methods_dir = Path(__file__).resolve().parent.parent / "methods"
+    # Add methods directory to Python path
+    if str(methods_dir.parent) not in sys.path:
+        sys.path.insert(0, str(methods_dir.parent))
+    
     method_files = [f for f in os.listdir(methods_dir) if f.endswith(".py") and not f.startswith("__")]
     registry = {}
     for fname in method_files:
         modname = fname[:-3]
-        module = importlib.import_module(f"methods.{modname}")
-        run_fn = getattr(module, "run", None)
-        doc = module.__doc__ or "No description."
-        if run_fn:
-            registry[modname] = {"run": run_fn, "doc": doc}
+        try:
+            module = importlib.import_module(f"methods.{modname}")
+            run_fn = getattr(module, "run", None)
+            doc = module.__doc__ or "No description."
+            if run_fn:
+                registry[modname] = {"run": run_fn, "doc": doc}
+        except ImportError as e:
+            st.warning(f"Could not import method {modname}: {e}")
+            continue
     return registry
 
 def main():
@@ -138,7 +88,7 @@ def main():
     st.markdown("This app lets you ask questions about your saved WIC API data and documentation using your selected LLM provider and multiple expert prompts.")
 
     llm_manager = LLMProviderManager()
-    available_models = llm_manager.get_available_models(show_all=False)
+    available_models = llm_manager.get_available_models(show_all=True)
     if not available_models:
         st.error("No LLM models available. Please set your API keys.")
         return
@@ -146,32 +96,26 @@ def main():
     selected_model = st.selectbox("Select LLM Model", model_names, key="llm_model_select")
     st.info(f"[DEBUG] Using LLM for chunking: {selected_model}")
 
-    # --- Pipeline UI ---
-    method_files = [f for f in os.listdir(Path(__file__).resolve().parent.parent / "methods") if f.endswith(".py") and not f.startswith("__")]
-    method_names = [f[:-3] for f in method_files]
-
-    selected_methods = st.multiselect("Knowledge Processing Methods\nSelect one or more methods to run (in order):", method_names, default=["db_lookup", "llm_synthesis"])
-
     # --- Data Loading ---
-    # Try to load a sample of the data for field mapping
-    DATA_PATH = Path(__file__).resolve().parent.parent / "attached_assets" / "all_data_1750940968693.json"
-    if not DATA_PATH.exists():
-        DATA_PATH = Path(__file__).resolve().parent.parent / "assets" / "attached_assets" / "all_data_1750940968693.json"
+    project_root = Path(__file__).resolve().parent.parent
+    all_data_path = project_root / "assets" / "attached_assets" / "all_data_1750940968693.json"
+    docs_dir = project_root / "assets" / "attached_assets"
 
-    if DATA_PATH.exists():
-        with open(DATA_PATH, "r", encoding="utf-8") as f:
-            try:
-                data = json.load(f)
-                if isinstance(data, dict) and "data" in data:
-                    data = data["data"]
-                if not isinstance(data, list):
-                    data = [data]
-            except Exception as e:
-                st.error(f"Failed to load data: {e}")
-                data = []
-    else:
-        st.warning("Data file not found.")
-        data = []
+    if not all_data_path.exists():
+        st.error(f"Data file not found: {all_data_path}")
+        st.stop()
+    
+    all_data = load_all_data(all_data_path)
+    wic_docs = extract_text_from_pdfs(docs_dir)
+    
+    if not PyPDF2:
+        st.warning("PyPDF2 is not installed. PDF extraction will not work. Only file names will be shown.")
+
+    user_question = st.text_area("Enter your question:", "List all interfaces related to SAP.", height=80)
+    chunk_size = st.slider("Chunk size", min_value=10, max_value=500, value=100, step=10)
+
+    # Use the already loaded data
+    data = all_data
 
     # --- Prompt Templates ---
     PROMPT_TEMPLATES = [
@@ -192,11 +136,6 @@ def main():
         "Give me a complete system health overview with inventory and flow metrics."
     ]
 
-    selected_prompts = st.multiselect("Prompt Templates\nSelect prompt templates to use (or add your own below):", PROMPT_TEMPLATES, default=PROMPT_TEMPLATES[:3])
-    custom_prompt = st.text_area("Or enter a custom prompt (optional):", "")
-    if custom_prompt.strip():
-        selected_prompts.append(custom_prompt.strip())
-
     # Load extra prompt templates from custom_examples.json
     try:
         with open("custom_examples.json", "r", encoding="utf-8") as f:
@@ -208,6 +147,11 @@ def main():
         # If file not found or invalid, skip
         pass
 
+    selected_prompts = st.multiselect("Prompt Templates\nSelect prompt templates to use (or add your own below):", PROMPT_TEMPLATES, default=PROMPT_TEMPLATES[:3], key="inner_prompt_templates")
+    custom_prompt = st.text_area("Or enter a custom prompt (optional):", "", key="inner_custom_prompt")
+    if custom_prompt.strip():
+        selected_prompts.append(custom_prompt.strip())
+
     method_registry = load_methods()
     method_names = list(method_registry.keys())
     st.markdown("---")
@@ -215,7 +159,8 @@ def main():
     selected_methods = st.multiselect(
         "Select one or more methods to run (in order):",
         method_names,
-        default=method_names[:1]
+        default=method_names[:1],
+        key="inner_methods_select"
     )
     method_params = {}
     for m in selected_methods:
@@ -237,7 +182,7 @@ def main():
         knowledge_summaries = {}
         data_hash = get_data_hash(all_data)
         timestamp = datetime.now().isoformat()
-        available_models = model_names.copy()
+        # Use only the selected model instead of cycling through all models
         for prompt_id, prompt_template in enumerate(selected_prompts):
             st.markdown(f"#### Prompt {prompt_id+1}: {prompt_template}")
             chunk_summaries = []
@@ -248,32 +193,37 @@ def main():
             for i, chunk in enumerate(chunk_data(all_data, chunk_size)):
                 chunk_text = json.dumps(chunk)[:2000]
                 prompt = (
-                    f"WIC Documentation (excerpt):\n{wic_docs[:2000]}\n\n"
-                    f"Prompt: {prompt_template}\n"
-                    f"User question: {user_question}\n"
-                    f"Data chunk ({i*chunk_size+1}-{min((i+1)*chunk_size, total_items)}):\n{chunk_text}\n\n"
+                    f"TASK: {prompt_template}\n\n"
+                    f"DATA TO ANALYZE:\n{chunk_text}\n\n"
+                    f"INSTRUCTIONS: Perform ONLY the task specified above. Do not assume what the user wants. Do not default to listing SAP interfaces unless the task specifically asks for that. Focus on the exact requirements of the task."
                 )
                 summary = None
                 used_model = None
                 error = None
-                for model_try in available_models:
-                    st.write(f"[DEBUG] Summarizing chunk {i+1} with {model_try}...")
+                
+                # Try the selected model first, with fallback to other models only for rate limits
+                models_to_try = [selected_model] + [m for m in model_names if m != selected_model]
+                for model_try in models_to_try:
+                    st.write(f"[DEBUG] Trying chunk {i+1} with {model_try}...")
                     try:
                         result = llm_manager.generate_response(
                             model_try,
-                            "You are an expert integration data specialist. Use the prompt below to extract or summarize the required information from the data chunk.",
+                            "You are an expert data analyst. Follow the specific task instructions exactly as provided. Do not make assumptions about what the user wants - only do exactly what the task asks for.",
                             prompt,
                             temperature=0.1,
                             max_tokens=2048
                         )
-                        if not (isinstance(result, str) and result.strip().lower().startswith("error: ")):
+                        if result and isinstance(result, str) and len(result.strip()) > 0:
                             summary = result
                             used_model = model_try
+                            st.write(f"[DEBUG] ✅ Success with {model_try}")
                             break
                         else:
-                            error = result
+                            error = f"Empty or invalid response from {model_try}"
+                            st.write(f"[DEBUG] ❌ Failed with {model_try}: {error}")
                     except Exception as e:
                         error = str(e)
+                        st.write(f"[DEBUG] ❌ Exception with {model_try}: {error}")
                         if "rate limit" not in error.lower() and "429" not in error:
                             break  # Only cycle for rate limit errors
                 if summary:
@@ -287,7 +237,7 @@ def main():
                 else:
                     chunk_summaries.append(error or "Error: Unknown")
                     chunk_metadata.append({
-                        "model": used_model or available_models[0],
+                        "model": used_model or model_names[0],
                         "timestamp": timestamp,
                         "data_hash": get_data_hash(chunk),
                         "status": "error",
@@ -298,20 +248,23 @@ def main():
             # Aggregate only if at least one chunk succeeded
             if any(m["status"] == "success" for m in chunk_metadata):
                 final_prompt = (
-                    f"Prompt: {prompt_template}\n"
-                    f"User question: {user_question}\n"
-                    f"Here are summaries from all data chunks:\n{json.dumps(chunk_summaries)}\n"
-                    "Based on these, provide the best possible answer or summary."
+                    f"Task: {prompt_template}\n\n"
+                    f"Here are summaries from all data chunks:\n{json.dumps(chunk_summaries)}\n\n"
+                    f"Please provide a comprehensive final answer that addresses the task above based on these chunk summaries. "
+                    f"Focus specifically on what the task is asking for, not on any other topics."
                 )
                 final_answer = None
                 used_model = None
                 error = None
-                for model_try in available_models:
+                
+                # Use the same model selection logic for final aggregation
+                models_to_try = [selected_model] + [m for m in model_names if m != selected_model]
+                for model_try in models_to_try:
                     st.write(f"[DEBUG] Aggregating final answer for prompt {prompt_id+1} with {model_try}...")
                     try:
                         result = llm_manager.generate_response(
                             model_try,
-                            "You are providing a final comprehensive answer or summary based on chunk summaries and the prompt.",
+                            "You are an expert data analyst. Follow the specific task instructions exactly as provided. Synthesize the chunk summaries to answer only what the task asks for.",
                             final_prompt,
                             temperature=0.1,
                             max_tokens=2048
@@ -358,7 +311,6 @@ def main():
                     history.append({k: v for k, v in prev_summary.items() if k != "history"})
                 knowledge_summaries[f"prompt_{prompt_id+1}"] = {
                     "prompt": prompt_template,
-                    "user_question": user_question,
                     "final_answer": final_answer,
                     "chunk_summaries": chunk_summaries,
                     "chunk_metadata": chunk_metadata,
@@ -403,7 +355,7 @@ def main():
                     st.warning("No summaries file from db_lookup; skipping llm_synthesis.")
                     continue
                 # Pass llm_manager and selected model to llm_synthesis
-                result, meta = run_fn(query=None, data=None, prompt_templates=selected_prompts, summaries_file=summaries_file, llm_model=llm_model, llm_manager=llm_manager)
+                result, meta = run_fn(query=None, data=None, prompt_templates=selected_prompts, summaries_file=summaries_file, llm_model=selected_model, llm_manager=llm_manager)
                 st.write("Final LLM Synthesis Result:")
                 st.code(result)
                 st.write("Provenance:")

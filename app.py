@@ -796,33 +796,33 @@ def credentials_page():
             type="password",
             help="Your WHINT password"
         )
-            openai_key = st.text_input(
-                "OpenAI API Key",
-                value=saved_creds.get('openai_key', ""),
+        openai_key = st.text_input(
+            "OpenAI API Key",
+            value=saved_creds.get('openai_key', ""),
             type="password",
             help="Your OpenAI API key"
-            )
-            gemini_key = st.text_input(
+        )
+        gemini_key = st.text_input(
             "Gemini API Key",
-                value=saved_creds.get('gemini_key', ""),
+            value=saved_creds.get('gemini_key', ""),
             type="password",
             help="Your Gemini API key"
-            )
-            anthropic_key = st.text_input(
-                "Anthropic API Key",
-                value=saved_creds.get('anthropic_key', ""),
+        )
+        anthropic_key = st.text_input(
+            "Anthropic API Key",
+            value=saved_creds.get('anthropic_key', ""),
             type="password",
             help="Your Anthropic API key"
-            )
-            groq_key = st.text_input(
-                "Groq API Key",
-                value=saved_creds.get('groq_key', ""),
+        )
+        groq_key = st.text_input(
+            "Groq API Key",
+            value=saved_creds.get('groq_key', ""),
             type="password",
             help="Your Groq API key"
-            )
-            openrouter_key = st.text_input(
-                "OpenRouter API Key",
-                value=saved_creds.get('openrouter_key', ""),
+        )
+        openrouter_key = st.text_input(
+            "OpenRouter API Key",
+            value=saved_creds.get('openrouter_key', ""),
             type="password",
             help="Your OpenRouter API key"
         )
@@ -833,15 +833,15 @@ def credentials_page():
             session_and_test = st.form_submit_button("Use for This Session Only & Test", type="secondary")
 
     if save_and_test or session_and_test:
-                        credentials = {
-                            'api_url': api_url,
-                            'api_key': api_key,
-                            'username': username,
-                            'password': password,
-                            'openai_key': openai_key,
-                            'gemini_key': gemini_key,
-                            'anthropic_key': anthropic_key,
-                            'groq_key': groq_key,
+        credentials = {
+            'api_url': api_url,
+            'api_key': api_key,
+            'username': username,
+            'password': password,
+            'openai_key': openai_key,
+            'gemini_key': gemini_key,
+            'anthropic_key': anthropic_key,
+            'groq_key': groq_key,
             'openrouter_key': openrouter_key
         }
         # Test connection before saving
@@ -864,16 +864,16 @@ def credentials_page():
                             os.environ[env_var] = credentials[key]
                     st.session_state.llm_manager.initialize_clients()
                     if save_and_test:
-                            if save_credentials_to_local_file(credentials):
-                                st.success("✅ Credentials saved to .env file for future sessions")
-                            else:
-                                st.warning("⚠️ Could not save to .env file, using session storage only")
+                        if save_credentials_to_local_file(credentials):
+                            st.success("✅ Credentials saved to .env file for future sessions")
+                        else:
+                            st.warning("⚠️ Could not save to .env file, using session storage only")
                     else:
                         st.info("Credentials will be used for this session only and will not be saved to .env file.")
-                        st.rerun()
-                    else:
-                        st.error(message)
-            else:
+                    st.rerun()
+                else:
+                    st.error(message)
+        else:
             st.error("Please fill in API URL, X-API-Key, Username, and Password to test connection.")
     
     # Show setup instructions for different storage methods

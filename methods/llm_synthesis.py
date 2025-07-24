@@ -6,9 +6,9 @@ from pathlib import Path
 from datetime import datetime
 import sys
 sys.path.append(str(Path(__file__).resolve().parent.parent / "src"))
-from llm_providers import choose_llm
+from llm_providers import LLMProviderManager
 
-def run(query, data, prompt_templates=None, summaries_file=None, llm_model=None, save_dir="knowledge_summaries", **kwargs):
+def run(query, data, prompt_templates=None, summaries_file=None, llm_model=None, llm_manager=None, save_dir="knowledge_summaries", **kwargs):
     """
     Loads per-prompt summaries, synthesizes a final answer using LLM.
     Args:
@@ -29,21 +29,40 @@ def run(query, data, prompt_templates=None, summaries_file=None, llm_model=None,
         summaries = json.load(f)
     # Concatenate summaries
     context = "\n\n".join([f"Prompt: {p}\nSummary: {s}" for p, s in summaries.items()])
-    llm = choose_llm(model_preference=llm_model)
-    prompt = (
-        "You are an expert integration analyst. Given the following summaries for each question, "
-        "synthesize a comprehensive, concise answer that covers all the questions in a readable format.\n\n"
-        f"{context}"
-    )
-    answer = llm(prompt)
+    
+    # Use provided llm_manager or create a new one
+    if llm_manager is None:
+        llm_manager = LLMProviderManager()
+    
+    # Use provided model or get the best available one
+    if llm_model is None:
+        available_models = llm_manager.get_available_models(show_all=False)
+        if not available_models:
+            raise ValueError("No LLM models available. Please set your API keys.")
+        llm_model = list(available_models.keys())[0]  # Use first available model
+    
+    system_prompt = "You are an expert integration analyst. Given the following summaries for each question, synthesize a comprehensive, concise answer that covers all the questions in a readable format."
+    user_prompt = context
+    
+    try:
+        answer = llm_manager.generate_response(
+            llm_model,
+            system_prompt,
+            user_prompt,
+            temperature=0.1,
+            max_tokens=4096
+        )
+    except Exception as e:
+        raise Exception(f"Error generating LLM synthesis: {str(e)}")
+    
     # Save final summary
-    data_hash = summaries_file.split("_")[-1].split(".")[0]
+    data_hash = summaries_file.split("_")[-1].split(".")[0] if "_" in summaries_file else "unknown"
     Path(save_dir).mkdir(exist_ok=True)
     out_path = Path(save_dir) / f"llm_synthesis_{data_hash}.json"
     result = {
         "final_summary": answer,
         "timestamp": datetime.utcnow().isoformat(),
-        "llm_model": getattr(llm, "model_name", str(llm)),
+        "llm_model": llm_model,
         "provenance": {
             "summaries_file": summaries_file,
             "prompt_templates": prompt_templates,

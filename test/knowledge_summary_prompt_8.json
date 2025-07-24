@@ -1,0 +1,357 @@
+{
+  "prompt": "Find all systems with their corresponding data sources and proxies.",
+  "user_question": "List all interfaces related to SAP.",
+  "final_answer": "Okay, here's a comprehensive list of interfaces related to SAP, compiled from all the provided data chunks.  I've organized them for clarity and included relevant details like senders, receivers, adapters, and other identifying information.\n\n**Interfaces Explicitly Connected to SAP Systems:**\n\n*   **WHINT Document to SharePoint | SLBC\\\\_Complexity\\\\_3\\\\_hight:**\n    *   Sender: CPI (Cloud Platform Integration, often related to SAP)\n    *   Sender: SAP Cloud Integration\n    *   Receiver: SharePoint\n    *   Data Source: CPI\\\\_CF\n*   **RSAO\\\\_ODATA\\\\_SRV:** Associated with SAP Solution Manager. Metadata includes a URL pointing to a SAP OData service.\n*   **AIC\\\\_RELEASE\\\\_PLANNING\\\\_SRV:** Receiver: SAP Solution Manager.\n*   **OrderCreateRequest | | RIC\\\\_SAP\\\\_ERP | SalesOrderERPCreateRequest\\\\_In:** Explicitly linked to SAP ERP.\n*   **SAP\\\\_CP\\\\_Workflow\\\\_TCM\\\\_CF:** Functionality for building \"own inbox\" capabilities on top of SAP Workflow service.\n*   **IDOC Consumer WORKDAY EXCHANGE\\\\_RATE:** E2E\\\\_S\\\\_SRV-1 contains \"/ALMCLNT001/\", suggesting an SAP client. Adapter: ProcessDirect.\n*   **SR | WS\\\\_DIAGLS\\\\_GET\\\\_TECH\\\\_SYSTS:** Connects to SAP Solution Manager. Adapter: SOAP. Endpoint: `/sap/bc/srt/scs/sap/ws_diagls_get_tech_systs?sap-client=001`\n*   **AOSSERV\\\\_SRV:** Connects to SAP Solution Manager. Endpoint: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AOSSERV_SRV`\n*   **EPM\\\\_OIA\\\\_L\\\\_1\\\\_SRV\\\\_02:** Connects to SAP Solution Manager. Endpoint: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/EPM_OIA_L_1_SRV_02`\n*   **ILM\\\\_JOB\\\\_MONITOR\\\\_SERVICE:** Associated with SAP Solution Manager. Metadata includes a URL pointing to a SAP OData service.\n*   **WHINT WIC Message Mapping To Excel API:** Description: WHINT Interface Documentation (Cloud) - SAP Cloud Integration. Receiver: SharePoint. Package: WHINT Integration Cockpit. Adapter: HTTP.\n*   **MessageTriggerRequest\\\\_Out | | MessageMapping | MessageMapping\\\\_In:** `E2E_T_URL-1` points to a SAP XI SOAP Adapter endpoint: `http://winwpo.sap.whint.de:50000/XISOAPAdapter/MessageServlet?senderParty=&senderService=WHINT_IFM&receiverParty=&receiverService=&interface=MessageMapping_Out&interfaceNamespace=http%3A%2F%2Fwhint.de%2Fxi%2FIFD`.\n*   **WHINT IFC Cloud Integration Landscape Check:** Sender: SAP API Management. Receiver: SharePoint. Adapter: HTTP Mail ProcessDirect\n*   **CALM XML Mapping:** E2E\\\\_T\\\\_URL-1: `https://sandbox.api.sap.com/SAPCALM/calm-analytics/v1/odata/v4/analytics/DataSet`\n*   **AGS\\\\_BPA\\\\_EXRATE\\\\_SETUP\\\\_SRV:** Receiver: SAP Solution Manager. E2E\\\\_S\\\\_URL-1: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_BPA_EXRATE_SETUP_SRV`\n*   **SAM\\\\_SRV:** Receiver: SAP Solution Manager.\n*   **ECB\\\\_CurrencyRatesQuery\\\\_In | | WHINT\\\\_MTJ\\\\_ECB | EXCHANGE\\\\_RATE.EXCHANGE\\\\_RATE01:** Receiver: SAP S/4HANA. Adapter: SOAP IDoc\\\\_AAE.\n*   **AGS\\\\_BPA\\\\_GW\\\\_KPI\\\\_SRV:** Receiver: SAP Solution Manager.\n*   **DBS\\\\_SAI\\\\_APP\\\\_SRV:** Receiver: SAP Solution Manager.\n*   **Postman | GWSAMPLE\\\\_BASIC:** Description: This API is invoking SAP Developer System ES5 (public internet). Adapter: ODATA.\n*   **ManagedFileTransfer\\\\_Out | | FILE\\\\_B | ManagedFileTransfer\\\\_In:** Sender: SAP S/4HANA. Receiver: SAP S/4HANA. Adapter: SOAP SOAP.\n*   **FileTransfer\\\\_Out | WSM | | ManagedFileTransfer\\\\_In:** Receiver: SAP S/4HANA. Adapter: SOAP WS\\\\_AAE.\n*   **WHINT IMS Azure IS - Service Bus:** Sender: SAP CI. Receiver: e-Mail Application. Adapter: HTTP ProcessDirect.\n*   **ReadRequest | | BAPI\\\\_VENDOR\\\\_GETDETAIL:** Receiver: SAP Solution Manager. Adapter: SOAP RFC. E2E\\\\_T\\\\_HOST-1: winalm.sap.whint.de\n*   **ReadRequest | | BAPI\\\\_CUSTOMER\\\\_GETDETAIL2:** Receiver: SAP Solution Manager.\n*   **/HOAG/AB\\\\_KA\\\\_RFC\\\\_GET\\\\_POSTED | | /HOAG/AB\\\\_KA\\\\_RFC\\\\_GET\\\\_POSTED:** Adapter: REST RFC. Operation Mapping: HOAG\\\\_AB\\\\_KA\\\\_RFC\\\\_GET\\\\_POSTED\\\\_Mapping.\n*   **EPM\\\\_VP\\\\_LT\\\\_30\\\\_SRV:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/EPM_VP_LT_30_SRV`\n*   **CATALOGSERVICE:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/iwfnd/CATALOGSERVICE;v=0002`\n*   **USAGEEXTRACTOR:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/iwfnd/USAGEEXTRACTOR`\n*   **AGS\\\\_AI:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_AI`\n*   **SAP\\\\_CP\\\\_Workflow\\\\_TCM\\\\_CF:** Explicitly related to SAP Workflow service.\n*   **MessageTriggerRequest\\\\_Out | | InterfaceCatalog\\\\_In:** E2E\\\\_T\\\\_URL-1 contains \"sap.whint.de\" in the URL.\n*   **Message\\\\_EO\\\\_Out:** Sender: SAP Solution Manager. Receiver: SharePoint.\n*   **AGS\\\\_KPI\\\\_HIERARCHY\\\\_SRV:** Receiver: SAP Solution Manager.\n*   **CR | CO\\\\_SMDUPGRADE\\\\_AGENT\\\\_PORTS\\\\_VI:** Connects to `winalm.sap.whint.de`. Adapter: SOAP.\n*   **CR | CO\\\\_SMDUPGRADE\\\\_LEGACY\\\\_PORTS\\\\_VI:** Connects to `winalm.sap.whint.de`. Adapter: SOAP.\n*   **EPM\\\\_VP\\\\_L\\\\_GT\\\\_90\\\\_SRV:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/EPM_VP_L_GT_90_SRV`\n*   **AGS\\\\_BPA\\\\_PF\\\\_SRV:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_BPA_PF_SRV`\n*   **TECHMON:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/aigw/TECHMON`\n*   **AGS\\\\_GBC\\\\_ODATA\\\\_BPMN\\\\_SRV:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_GBC_ODATA_BPMN_SRV`\n*   **AGS\\\\_GBC\\\\_ODATA\\\\_GBM\\\\_SRV:** Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_GBC_ODATA_GBM_SRV",
+  "chunk_summaries": [
+    "Okay, I can help you extract information about SAP interfaces from the provided data. Based on the data chunk, here's what I found:\n\n*   **WHINT Document to SharePoint | SLBC\\_Complexity\\_3\\_hight**:\n    *   Sender: **CPI** (Cloud Platform Integration, often related to SAP)\n    *   Sender: **SAP Cloud Integration**\n    *   Receiver: SharePoint\n    *   Data Source: CPI\\_CF\n\n*It looks like \"CPI\" and \"SAP Cloud Integration\" are related to SAP.",
+    "Okay, based on the provided data chunk, here's a list of interfaces that *might* be related to SAP, along with some context:\n\n*   **XML\\_Out | | JSON\\_In:** This interface has a description \"Generated for dir://IFLOW/JSC\\_T04\\_XML2JSON\\_xml 'JSC\\_T04\\_XML2JSON\\_xml'\" and Configuration Scenarios is \"WHINT JSON Converter\". The adapter is \"SFTP SFTP\". This suggests it's involved in XML to JSON conversion, potentially within an integration flow. The \"WHINT JSON Converter\" Configuration Scenario could be related to SAP integration scenarios, but further context is needed to confirm.\n\n**Important Considerations:**\n\n*   **Indirect Association:** The data doesn't explicitly state \"SAP\" for any of these interfaces. The connection is based on the presence of terms like \"XML\", \"JSON\", \"SFTP\", and \"WHINT JSON Converter\" which are commonly used in SAP integration scenarios.\n*   **Limited Scope:** This analysis is based solely on the provided data chunk. A broader view of the system landscape would be necessary for a definitive answer.\n",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **RSAO\\_ODATA\\_SRV:** This interface is associated with the \"SAP Solution Manager\" system. The metadata includes a URL pointing to a SAP OData service.",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **AIC\\_RELEASE\\_PLANNING\\_SRV**: This interface has a receiver named \"SAP Solution Manager\".\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **TEST\\_IFD\\_IFC\\_Synch\\_Interface\\_OUT | | TEST\\_IFD\\_IFC\\_Synch\\_Interface\\_IN:** This interface uses SOAP and SFTP adapters.\n*   **InterfaceDocumentation | | Inventory | InterfaceDocumentation:** This interface has \"SAP CI\" as a sender and \"SharePoint\" as a receiver.",
+    "Okay, based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **OrderCreateRequest | | RIC\\_SAP\\_ERP | SalesOrderERPCreateRequest\\_In:** This interface is explicitly linked to SAP ERP.\n\n",
+    "Okay, based on the provided data chunk, here's the information about interfaces related to SAP:\n\n*   **Name:** Fraport KSB Mediation TDispo-SAPx01\\_Test\n    *   **Metadata:**\n        *   E2E\\_S\\_URL-1: `https://p0306-iflmap.hcisbp.eu1.hana.ondemand.com/http/test/mediation/json`\n        *   E2E\\_S\\_SRV-1: `/test/mediation/json`\n        *   Adapter: HTTPS\n\n",
+    "Based on the provided data chunk, there is no explicit mention of SAP. However, the entry with `id: \"ZHexxfqEm-c\"` and `name: \"K_S_Mapping\"` has metadata including:\n\n*   **TechnicalInformation:** Mentions \"SANDBOX\\_SarahRau\" and email addresses from \"@whitepaper-id.com\".\n*   **Tags:** \"WHINT\"\n\nThe entry with `id: \"SmdhEgK7xuk\"` and `name: \"ECEmployeeProfile\"` has metadata including:\n\n*   **Created:** Mentions email addresses from \"@whint.de\".\n\nWithout further context or a broader dataset, it's impossible to definitively say these interfaces are *related* to SAP. The presence of \"WHINT\" as a tag and in email addresses suggests a connection to the \"WHINT Integration Cockpit\" mentioned in the WIC documentation, which may or may not integrate with SAP.\n",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **SAP\\_CP\\_Workflow\\_TCM\\_CF**: This API provides functionality for building \"own inbox\" capabilities on top of SAP Workflow service. It is based on the task consumption model (TCM).\n\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **IDOC Consumer WORKDAY EXCHANGE\\_RATE:** This interface is related to SAP through the \"E2E\\_S\\_SRV-1\" metadata field, which contains \"/ALMCLNT001/\", suggesting an SAP client. The adapter used is ProcessDirect, which is commonly used in SAP integration scenarios.\n",
+    "Here's a list of interfaces related to SAP, based on the provided data:\n\n*   **SR | WS\\_DIAGLS\\_GET\\_TECH\\_SYSTS:**  Connects to \"SAP Solution Manager\". Uses SOAP adapter. Endpoint: `/sap/bc/srt/scs/sap/ws_diagls_get_tech_systs?sap-client=001`\n*   **AOSSERV\\_SRV:** Connects to \"SAP Solution Manager\". Endpoint: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AOSSERV_SRV`\n*   **EPM\\_OIA\\_L\\_1\\_SRV\\_02:** Connects to \"SAP Solution Manager\". Endpoint: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/EPM_OIA_L_1_SRV_02`\n*   **OTC Customer Salesforce SC SAP:** Sends Customer from Salesforce SalesCloud to SAP S/4HANA. Uses HTTP XI adapter. Endpoints: `http://test.whint.de`, `http://demo.whint.de`",
+    "Okay, I can help you extract information about interfaces related to SAP from the provided data chunk.\n\nBased on the provided data chunk, here's what I found:\n\n*   **ILM\\_JOB\\_MONITOR\\_SERVICE**: This interface is associated with **SAP Solution Manager**. The metadata includes a URL that points to a SAP OData service.\n\nI will continue to analyze further data chunks to provide a comprehensive list of all SAP-related interfaces.\n",
+    "Okay, based on the provided data and the user's question, here's the information about interfaces related to SAP:\n\n**Interface:** WHINT WIC Message Mapping To Excel API\n\n*   **Description:** WHINT Interface Documentation (Cloud) - SAP Cloud Integration\n*   **Receiver:** SharePoint\n*   **Package:** WHINT Integration Cockpit\n*   **Adapter:** HTTP\n",
+    "The provided data chunk doesn't contain information about SAP. Therefore, I cannot list interfaces related to SAP based on this data. The data describes interfaces related to SharePoint and SFTP.\n",
+    "Based on the provided data chunk, here's a list of interfaces that appear to be related to SAP:\n\n*   **OrderCreateRequest\\_Out | | SalesOrderCreateRequest\\_In:** This interface has an \"Operation Mapping\" value of \"OrderCreateRequest\\_To\\_SalesOrderCreateRequest\", suggesting it's involved in creating sales orders, a common SAP function. It also has a \"Configuration Scenarios\" value of \"WHINT\\_ASQ\\_Adapter\" and uses a \"SOAP AWS\\_SQS\" Adapter.\n*   **ConfigurationScenario\\_Out | | DocumentationPDF\\_In:** This interface has a \"Configuration Scenarios\" value of \"WHINT Interface Documentation\" and uses a \"SOAP File\" Adapter.\n\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **MessageTriggerRequest\\_Out | | IntegrationDirectory | ReceiverRules\\_In:**\n    *   Adapter: SOAP HTTP\\_AAE\n    *   Configuration Scenarios: WHINT\\_IntegrationCockpit\n    *   Target URL: `https://whintic<your-app>.cfapps.eu10.hana.ondemand.com`\n\n*   **MessageTriggerRequest\\_Out | | IntegrationDirectory | ReceiverAgreements\\_In:**\n    *   Target URL: `https://whintic<your-app>.cfapps.eu10.hana.ondemand.com`\n\n**Explanation:**\n\n*   The interfaces are identified by their \"name\" field.\n*   The metadata provides details about each interface, including the adapter type (SOAP HTTP\\_AAE, which is related to SAP) and the target URL, which points to a WHINT Integration Cockpit instance.\n*   The \"Configuration Scenarios\" metadata field also indicates the use of WHINT Integration Cockpit.\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **WHINT IFC Cloud Integration Landscape Check:**\n    *   Sender: SAP API Management\n    *   Receiver: SharePoint\n    *   Adapter: HTTP Mail ProcessDirect",
+    "Okay, I will analyze the provided data chunk and the WIC documentation to answer your question about SAP-related interfaces.\n\n**Analysis:**\n\n1.  **WIC Documentation:** The WIC documentation describes how to create data sources and access tokens within the WHINT Integration Cockpit. It also provides examples of how to use the API to read and write data, including filtering inventory items. However, it doesn't explicitly list systems, data sources, or proxies related to SAP.\n\n2.  **Data Chunk:** The data chunk contains information about several interfaces, including their names, receiver systems, and metadata such as adapter types, complexity, and responsible parties.\n\n**Answering the User Question:**\n\nBased on the provided data chunk, here's a list of interfaces that *might* be related to SAP, along with the reasoning:\n\n*   **\"SuministroFactEmitidas | | tEST2\"**:\n    *   **Receiver:** \"GaLexy\".  Without more context, it's impossible to definitively say if \"GaLexy\" is an SAP system.\n    *   **Adapter:** \"SOAP REST\". SOAP is commonly used in SAP integrations.\n\n*   **\"file\\_out | | file\\_in\"**:\n    *   **Adapter:** \"HTTP\\_AAE File\".  \"AAE\" often refers to the \"Advanced Adapter Engine\" in SAP PI/PO (Process Integration/Process Orchestration). This suggests a strong possibility of SAP involvement.\n\n**Caveats:**\n\n*   **Incomplete Information:** The provided data chunk is limited. A definitive answer requires more context about the systems involved (e.g., knowing that \"GaLexy\" is an SAP system).\n*   **Naming Conventions:** Interface names like \"SuministroFactEmitidas\" don't immediately suggest SAP, but the underlying system could still be SAP.\n*   **Adapter Usage:** While certain adapters (like SOAP and AAE) are commonly associated with SAP, they can also be used in non-SAP environments.\n\n**To provide a more accurate answer, I would need:**\n\n*   A complete list of systems and their types (e.g., SAP ECC, SAP S/4HANA, Salesforce, etc.).\n*   More context about the naming conventions used for interfaces.\n*   Information about the overall architecture of the integrated landscape.\n\n**In summary, based on the limited information, the \"file\\_out | | file\\_in\" interface is the most likely candidate to be related to SAP due to the \"HTTP\\_AAE File\" adapter.**\n",
+    "Okay, I will analyze the provided data chunk and identify interfaces that might be related to SAP based on the available information.\n\nHere's what I can extract from the provided data:\n\n*   **No Explicit SAP Mention:** The data chunk doesn't directly mention \"SAP\" in the interface names, sender names, or metadata values.\n\n*   **Possible SAP-Related Clues (Need Further Investigation):**\n\n    *   The presence of \"SOAP\" adapter in the interface \"DownloadQueryProxy\\_Out | | DownloadWithASMA\\_In\" could potentially indicate integration with SAP systems, as SOAP is a common protocol for SAP integration. However, without more context, this is just a possibility.\n\n**Therefore, based solely on the provided data chunk, I cannot definitively identify any interfaces as being directly related to SAP. Further investigation using additional data or context would be needed.**\n",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **MessageTriggerRequest\\_Out | | MessageMapping | MessageMapping\\_In:** This interface has an `E2E_T_URL-1` value pointing to a SAP XI SOAP Adapter endpoint: `http://winwpo.sap.whint.de:50000/XISOAPAdapter/MessageServlet?senderParty=&senderService=WHINT_IFM&receiverParty=&receiverService=&interface=MessageMapping_Out&interfaceNamespace=http%3A%2F%2Fwhint.de%2Fxi%2FIFD`. This clearly indicates a connection to a SAP system.",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **OrderCreateRequest | | SalesOrderERPCreateRequest\\_In**: This interface likely involves creating sales orders in an ERP system, which is often SAP. The metadata also mentions \"Operation Mapping\" to \"SWSE\\_Order\\_To\\_SalesOrderCreateRequest\\_XSLT\", further suggesting SAP integration.\n*   **OrderCreateRequest | | SalesOrderERPCreateRe**: This interface likely involves creating sales orders in an ERP system, which is often SAP.",
+    "Okay, I can help with that. Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **CALM XML Mapping:**\n    *   E2E\\_T\\_URL-1: `https://sandbox.api.sap.com/SAPCALM/calm-analytics/v1/odata/v4/analytics/DataSet`\n*   **AGS\\_BPA\\_EXRATE\\_SETUP\\_SRV:**\n    *   Receiver: SAP Solution Manager\n    *   E2E\\_S\\_URL-1: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_BPA_EXRATE_SETUP_SRV`\n*   **SAM\\_SRV:**\n    *   Receiver: SAP Solution Manager\n\n",
+    "Okay, I can help you extract information about SAP interfaces from the provided data. Based on the data chunk, here's a list of interfaces related to SAP:\n\n*   **ECB\\_CurrencyRatesQuery\\_In | | WHINT\\_MTJ\\_ECB | EXCHANGE\\_RATE.EXCHANGE\\_RATE01**:\n    *   Receiver: SAP S/4HANA\n    *   Adapter: SOAP IDoc\\_AAE\n*   **AGS\\_BPA\\_GW\\_KPI\\_SRV**:\n    *   Receiver: SAP Solution Manager\n*   **DBS\\_SAI\\_APP\\_SRV**:\n    *   Receiver: SAP Solution Manager\n\n**Explanation:**\n\nI identified these interfaces by looking for entries where the `receiver` field's `name` contains \"SAP\". I then extracted the interface `name` and the receiver `name` to provide the information you requested.\n",
+    "Based on the provided data chunk, here's a list of interfaces that appear to be related to SAP:\n\n*   **TEST\\_IFD\\_IFC\\_Asynch\\_Interface\\_OUT | Party\\_TEST | Service\\_TEST | TEST\\_IFD\\_IFC\\_Interface\\_3rd\\_IN**: This interface has \"SOAP\" adapter which is commonly used in SAP integrations. Also, it has an \"Operation Mapping\" named \"OM\\_IFD\\_TEST\\_Multi\\_Interface\", suggesting it's part of an integration scenario.\n\nIt's important to note that without more context or a direct mention of \"SAP\" in the data, this is an inferred association based on common integration technologies.\n",
+    "Based on the provided data chunk, there is no direct mention of SAP systems. However, the entry with `id: \"BbjyBADXIBM\"` and name containing \"XI Receiver\" might be related to SAP PI/XI, which is an integration platform from SAP. Without the full data, it's impossible to confirm.\n",
+    "Okay, I can help you with that. Based on the provided data and documents, here's the information about interfaces related to SAP:\n\n**Interfaces Related to SAP:**\n\n*   **Postman | GWSAMPLE\\_BASIC:**\n    *   **Description:** This API is invoking SAP Developer System ES5 (public internet)\n    *   **Adapter:** ODATA\n    *   **E2E\\_S\\_URL-1:** `https://whint.prod.apimanagement.eu10.hana.ondemand.com:443/GWSAMPLE_BASIC`\n    *   **E2E\\_T\\_URL-1:** `/IWFND/CATALOGSERVICE/ServiceCollection`\n\n**Explanation:**\n\nThe entry \"Postman | GWSAMPLE\\_BASIC\" explicitly mentions \"SAP Developer System ES5\". The adapter type \"ODATA\" is also commonly associated with SAP integrations. The URLs provided further confirm that this interface interacts with an SAP system.",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **ManagedFileTransfer\\_Out | | FILE\\_B | ManagedFileTransfer\\_In**:\n    *   Sender: SAP S/4HANA\n    *   Receiver: SAP S/4HANA\n    *   Adapter: SOAP SOAP\n    *   Operation Mapping: FileMessageToProxy\n    *   Configuration Scenarios: WHINT PFT WDA, WHINT Proxy FileTransfer, WHINT ProxyFile Transfer PoC BASF\n*   **FileTransfer\\_Out | WSM | | ManagedFileTransfer\\_In**:\n    *   Receiver: SAP S/4HANA\n    *   Adapter: SOAP WS\\_AAE\n    *   E2E\\_T\\_SRV-1: /WSAdapter/\\_\\_\n    *   Configuration Scenarios: TEST Claim Check",
+    "Okay, based on the provided data chunk and the user's question (\"List all interfaces related to SAP\"), here's the information:\n\n**Interface Related to SAP:**\n\n*   **Name:** WHINT IMS Azure IS - Service Bus\n    *   **Sender:** SAP CI\n    *   **Receiver:** e-Mail Application\n    *   **Description:** Azure IS Monitoring for Service Bus\n    *   **Adapter:** HTTP ProcessDirect\n\n**Explanation:**\n\nThe data chunk describes an interface named \"WHINT IMS Azure IS - Service Bus\". The key indicator that this interface is related to SAP is the \"sender\" field, which is \"SAP CI\". This strongly suggests that this interface involves data originating from or being sent to an SAP system (likely SAP Cloud Integration).\n",
+    "Okay, based on the provided data chunk, here's the information about interfaces related to SAP:\n\n*   **Interface Name:** ReadRequest | | BAPI\\_VENDOR\\_GETDETAIL\n    *   **Receiver:** SAP Solution Manager\n    *   **Adapter:** SOAP RFC\n    *   **E2E\\_T\\_HOST-1:** winalm.sap.whint.de\n\n*   **Interface Name:** ReadRequest | | BAPI\\_CUSTOMER\\_GETDETAIL2\n    *   **Receiver:** SAP Solution Manager\n\n**Explanation:**\n\nThe data chunk lists interfaces with their sender and receiver systems. I identified interfaces where the receiver is \"SAP Solution Manager\" as being related to SAP. I've also included the adapter type and host information where available, as these are relevant details for understanding the SAP interface.",
+    "Okay, based on the provided data chunk and the user's question (\"List all interfaces related to SAP\"), here's the information I can extract:\n\nFrom the provided data chunk:\n\n*   **/HOAG/AB\\_KA\\_RFC\\_GET\\_POSTED | | /HOAG/AB\\_KA\\_RFC\\_GET\\_POSTED**: This interface appears to be related to SAP.\n    *   **Adapter:** REST RFC. RFC (Remote Function Call) is a standard SAP protocol.\n    *   **Operation Mapping:** HOAG\\_AB\\_KA\\_RFC\\_GET\\_POSTED\\_Mapping. The \"RFC\" in the name further suggests SAP involvement.\n    *   **Configuration Scenarios:** SmartEye - Raiffeisen Waren GmbH\n\nThe other interface, \"MessageFromServiceBus\\_Out | | TestMessage\\_In\", does not appear to be directly related to SAP based on the information provided.\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **EPM\\_VP\\_LT\\_30\\_SRV**:  Connected to \"SAP Solution Manager\"\n    *   URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/EPM_VP_LT_30_SRV`\n*   **CATALOGSERVICE**: Connected to \"SAP Solution Manager\"\n    *   URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/iwfnd/CATALOGSERVICE;v=0002`\n*   **USAGEEXTRACTOR**: Connected to \"SAP Solution Manager\"\n    *   URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/iwfnd/USAGEEXTRACTOR`\n*   **AGS\\_AI**: Connected to \"SAP Solution Manager\"\n    *   URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_AI`",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **anaplan@sapcpi-outdelivery-vac**\n    *   Adapter: REST\n    *   Message VPN: dev-ric-mb-defra-aws\n    *   Owner: dev-aws-anaplan@sapcpi-pubsub\n*   **anaplan@sapcpi-outdelivery-vca-error**\n    *   Adapter: REST\n    *   Message VPN: dev-ric-mb-defra-aws\n    *   Owner: dev-aws-anaplan@sapcpi-pubsub\n*   **anaplan@sapcpi-purchaseorder-bem-dlq**\n    *   Adapter: REST\n    *   Message VPN: dev-ric-mb-defra-aws\n    *   Owner: dev-aws-anaplan@sapcpi-pubsub\n*   **anaplan@sapcpi-purchaseorder-chl-dlq**\n    *   Adapter: REST\n    *   Message VPN: dev-ric-mb-defra-aws\n    *   Owner: dev-aws-anaplan@sapcpi-pubsub\n*   **anaplan@sa** (This entry is incomplete in the provided chunk)",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **SAP\\_CP\\_Workflow\\_TCM\\_CF:** This interface is explicitly related to \"SAP Workflow service\" and provides functionality for building \"own inbox\" capabilities. The description also mentions \"SAP Note 2304317\" and a link to the \"SAP Help Portal\".\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **anaplan@sapcpi-stockmvt-vac**\n*   **anaplan@sapcpi-purchaseorder-pia**\n*   **anaplan@sapcpi-purchaseorder-vac**\n*   **anaplan@sapcpi-purchaseorder-vca**\n*   **anaplan@sapcpi-purchasere**",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **anaplan@sapcpi-salesorder-vca-error**\n    *   Adapter: REST\n    *   Message VPN: dev-ric-mb-defra-aws\n    *   Owner: dev-aws-anaplan@sapcpi-pubsub\n    *   Description: n/a",
+    "The provided data chunk does not contain any information related to SAP. Therefore, I cannot list any interfaces related to SAP based on this data. The data describes interfaces related to \"diamondadapter\" and \"equipmentadapter\" with REST adapters.\n",
+    "Based on the provided data chunk, here's a list of interfaces that appear to be related to SAP, along with their associated metadata:\n\n*   **lnr@stockadapter-q-availablestock-dlq**\n    *   Message VPN: dev-ric-mb-defra-aws\n    *   Owner: dev-aws-lnr@stockadapter-pubsub\n    *   Adapter: REST\n    *   Description: n/a\n\n*   **lnr@stockadapter-q-availablestock-error**\n    *   Description: n/a\n    *   Owner: dev-aws-lnr@stockadapter-pubsub\n    *   Adapter: REST\n    *   Message VPN: dev-ric-mb-defra-aws\n\n*   **lnr@stockadapter-s-availablestock**\n    *   Owner: dev-aws-lnr@stockadapter-pubsub\n    *   Message VPN: dev-ric-mb-defra-aws\n    *   Adapter: REST\n    *   Description: n/a\n\n*   **lnr@stockadapter-s-availablestock-dlq**\n    *   Description: n/a\n    *   Owner: dev-aws-lnr@stockadapter-pubsub\n    *   Adapter: REST\n    *   Message VPN: dev-ric-mb-defra-aws\n\n**Explanation:**\n\nThe interfaces are identified by their \"name\" field. The metadata provides additional information about each interface, such as the Message VPN, Owner, Adapter type, and Description. The adapter type is REST.\n",
+    "Based on the provided data chunk, the following interfaces are related to SAP:\n\n*   **sap-qp-drop-rdp**\n*   **sap-qp-drop-rdp-dlq**\n*   **sap-qp-drop-rdp-error**",
+    "The provided data chunk does not contain any information related to SAP. Therefore, I cannot list any interfaces related to SAP based on this data. The data describes interfaces related to \"pega\" and their associated metadata like Adapter (REST) and Message VPN.\n",
+    "The provided data chunk does not contain information about SAP. However, based on the provided data, the following interfaces are related to Mulesoft:\n\n*   `sfsc@mulesoft-clientmerge`\n*   `sfscrdv@mulesoft-q-appointment`\n*   `sfscrdv@mulesoft-q-appointment-dlq`\n*   `sfscrdv@mulesoft-q-appointment-error`\n*   `sfscrdv@mulesoft-s`\n\nAll of these interfaces use a REST adapter and the `dev-ric-mb-defra-aws` Message VPN.\n",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **MessageTriggerRequest\\_Out | | InterfaceCatalog\\_In**:\n    *   E2E\\_T\\_URL-1: `http://winwpo.sap.whint.de:50000/XISOAPAdapter/MessageServlet?senderParty=&senderService=WHINT_IFM&receiverParty=&receiverService=&interface=ConfigurationScenario_Out&interfaceNamespace=http%3A%2F%2Fwhint.de%2Fxi%2FIFD`\n\n*   **MessageTriggerRequest\\_Out | | SystemCatalog\\_In**:\n    *   (No SAP related information in this chunk)\n\nExplanation:\n\nThe prompt asks for interfaces related to SAP. The provided data chunk contains two interfaces. The first interface, \"MessageTriggerRequest\\_Out | | InterfaceCatalog\\_In\", has a metadata entry \"E2E\\_T\\_URL-1\" which contains \"sap.whint.de\" in the URL, indicating a connection to an SAP system. The second interface does not contain any SAP related information in this chunk.\n",
+    "Okay, based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **Message\\_EO\\_Out:**\n    *   Sender: SAP Solution Manager\n    *   Receiver: SharePoint\n*   **AGS\\_KPI\\_HIERARCHY\\_SRV:**\n    *   Receiver: SAP Solution Manager\n\n",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **CR | CO\\_SMDUPGRADE\\_AGENT\\_PORTS\\_VI**: This interface has metadata indicating it connects to `winalm.sap.whint.de` and uses the `/smd/ws/configuration/upgrade/agentports` service. The adapter is SOAP.\n*   **CR | CO\\_SMDUPGRADE\\_LEGACY\\_PORTS\\_VI**: This interface also connects to `winalm.sap.whint.de` and uses the `/smd/ws/configuration/upgrade/legacyports` service. The adapter is SOAP.\n*   **CR | ZAKCO\\_MANAGED\\_FILE\\_TRANSFER\\_OU**: This interface connects to `p0306-iflmap.hcisbp.eu1.hana.ondemand.com` and uses the `/cxf/ws/ALM` service. The adapter is SOAP. While the host doesn't explicitly contain \"sap\", the `hana.ondemand.com` domain suggests it's related to SAP's cloud platform.\n\n**Summary:**\n\nThe interfaces `CR | CO_SMDUPGRADE_AGENT_PORTS_VI` and `CR | CO_SMDUPGRADE_LEGACY_PORTS_VI` are directly related to SAP, connecting to `winalm.sap.whint.de`. The interface `CR | ZAKCO_MANAGED_FILE_TRANSFER_OU` is likely related to SAP through its connection to `hana.ondemand.com`. All three interfaces use the SOAP adapter.\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **EPM\\_VP\\_L\\_GT\\_90\\_SRV**:  Connected to SAP Solution Manager, URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/EPM_VP_L_GT_90_SRV`\n*   **AGS\\_BPA\\_PF\\_SRV**: Connected to SAP Solution Manager, URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_BPA_PF_SRV`\n*   **TECHMON**: Connected to SAP Solution Manager, URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/aigw/TECHMON`\n*   **AGS\\_GBC\\_ODATA\\_BPMN\\_SRV**: Connected to SAP Solution Manager, URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_GBC_ODATA_BPMN_SRV`\n*   **AGS\\_GBC\\_ODATA\\_GBM\\_SRV**: Connected to SAP Solution Manager, URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_GBC_ODATA_GBM_SRV`\n*   **AGS\\_GBC\\_ODATA\\_GOM\\_SRV**: Connected to SAP Solution Manager, URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_GBC_ODATA_GOM_SRV`\n*   **AI\\_SOLMAN\\_ALERTINBOX\\_SRV**: Connected to SAP Solution Manager. (The URL is not fully provided in the data chunk.)\n\nAll of these interfaces are associated with the receiver \"SAP Solution Manager\".\n",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **RS\\_BCT\\_ICI\\_SERVICE:** Connected to SAP Solution Manager.\n*   **AGS\\_CC\\_ODATA\\_CCITY:** Connected to SAP Solution Manager.\n*   **AI\\_SOLMAN\\_ALERTINBOX\\_SRV:** Connected to SAP Solution Manager.\n*   **LREP\\_SUPPORT\\_FRAMEWORK\\_SRV:** Connected to SAP Solution Manager.\n*   **AGS\\_ESD\\_ISSUE\\_ODATA\\_SRV:** Connected to SAP Solution Manager.\n*   **AGS\\_ESD\\_ISSUE\\_REPORT\\_SRV:** Connected to SAP Solution Manager.\n\nAll interfaces listed are connected to the receiver \"SAP Solution Manager\". The metadata \"E2E\\_S\\_URL-1\" provides the specific URL for each interface.\n",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **SR | E2EEM\\_DATA\\_COLLECTION\\_PUSH**: Receiver is \"SAP Solution Manager\".\n*   **AI\\_SMCP\\_GW\\_ODATA\\_SRV**: Receiver is \"SAP Solution Manager\".",
+    "Based on the provided data chunk, here are the interfaces related to SAP:\n\n*   **DSWP\\_CDC\\_DYNAMIC\\_TILE\\_SRV**: Receiver is \"SAP Solution Manager\"\n*   **LREPSUPPORT\\_FRAMEWORK\\_SRV**: Receiver is \"SAP Solution Manager\"\n*   **EPM\\_OIA\\_FIORI\\_SRV**: Receiver is \"SAP Solution Manager\"",
+    "Based on the provided data chunk, here's a list of interfaces related to SAP:\n\n*   **EPM\\_VP\\_L\\_BT\\_60\\_90\\_SRV**:  Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/EPM_VP_L_BT_60_90_SRV`\n*   **IT\\_CALENDAR**: Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/IT_CALENDAR`\n*   **SEPM\\_HANA\\_EXT\\_PAL\\_ODATA\\_SRV**: Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/SEPM_HANA_EXT_PAL_ODATA_SRV`\n*   **AGS\\_GENC\\_ODATA\\_SRV**: Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/AGS_GENC_ODATA_SRV`\n*   **E2E\\_ICIDB\\_ODATASERVICE**: Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/E2E_ICIDB_ODATASERVICE`\n*   **SISE\\_SO\\_ODATA\\_SRV**: Connected to SAP Solution Manager. URL: `http://winalm.sap.whint.de:50000/sap/opu/odata/sap/SISE_SO_ODATA_SRV`\n\nThe receiver for all these interfaces is \"SAP Solution Manager\".\n",
+    "Based on the provided data chunk, there are no interfaces directly related to SAP. The interfaces listed involve SharePoint and RabbitMQ.\n"
+  ],
+  "chunk_metadata": [
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "fb1aaff0e501b9640300e7213db7c583",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "f9ed119e6715d037bcfbd0c9d3bcf2da",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "47b4d7871cddebf9509b393a52e10da2",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "66b07389b9c07762e76ecc24458dae11",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "45f55e55f5a3f5b90b923bf386bbed2f",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "205d40693c898917a6ca39f819df1943",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "a152ab541fbd645b040030601e313b2d",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "da5c67a9f7b42b28f7d9a928c926b62e",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "b4a1875d2e81d8633b98dbed21415f11",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "034ad9a97c99e64023b5fb4b9caa096a",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "9d7b043dde24f62b55ce5f70b2616fe6",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "650ba22e8ee38941401cd172b327f7f7",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "c6deb932055ba0566fdd280c5e72040f",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "b6295967ba643a63882347a9d43394f8",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "3d56839a38feb69b318e5001a4c394af",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "f734c8f7116f14593825005ecd89de89",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "850c4418eda1547e2ad168004f662c5a",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "a9c68f3d16d38a4f879b73e8732b641e",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "db0002b616a8c9bbc650fb0a66dfbd7b",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "12736710de083e7f382f079e53a074f6",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "6cb98c4aa4fb5bc4bb8724505cda55c9",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "a0e748b27ef60c4e5c429ffa13735331",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "953224e5cde15b3f066d5622b6e1732d",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "beba3319a3112c03417a991e5b64a28f",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "30f978033720c7b20bc3fdc0dc13c0b8",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "46e301b91e443732106af23ad432d526",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "680f85335ed53817406a0490ca244b60",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "4bd7278de3a9a183cb1d0af1de218f9c",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "560f7a09276553cb1a06a92ad69eed23",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "5554a2bfaf96feb34d556133ee2f0fe7",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "2da92aacf3c418f7de4bfa78620ce3f1",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "1c4b9e0785848c66e3945cf1f251b33a",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "e83f40f978b77480fd542683fdc2eb19",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "c4e6da770e5ae9961082a86423e14d5e",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "61e033896d71d87383d4d9961bd7bc01",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "7186f8a7e3cfc68550c3f36625ac912c",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "18a51c289290dd4d38ec57fd98501a15",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "2d961389b99d8d25e4fd3309086698bf",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "b7acca9df92a47f1a965103c493fc04b",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "111d54b5e45594b306df01246628c8df",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "2c422741adec8f81781134bc08ebf548",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "02bd3cd00969cf4564d39894545197ec",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "8d18d9a549d91c697e0ab3b7782545fa",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "0c3938bb651ea4c280f1db8e8d5fdbfa",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "2985ec6d12a12cf048af45f94d73465d",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "cf2d41e85d2edffb28f9b9a2be3470fc",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "0c43ae867e4866256867a5c910434b7d",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "be1dc94431f8bbd51f8704af62a9dc1d",
+      "status": "success"
+    },
+    {
+      "model": "gemini-2.0-flash",
+      "timestamp": "2025-07-18T10:51:24.833949",
+      "data_hash": "ca5e1da81b790e7fa3fc2149303359d4",
+      "status": "success"
+    }
+  ],
+  "model": "gemini-2.0-flash",
+  "timestamp": "2025-07-18T10:51:24.833949",
+  "data_hash": "adb449c27d27759e2082309fe9643a03",
+  "status": "success",
+  "history": []
+}

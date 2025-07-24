@@ -1,0 +1,1464 @@
+Prompt 1: Extract all interface names, types, senders, and receivers from this data.
+Processing 4850 items in chunks of 100 for this prompt...
+
+[DEBUG] Trying chunk 1 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 1 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 2 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Exception with deepseek/deepseek-r1-0528🆓 Error generating response with deepseek/deepseek-r1-0528🆓 'NoneType' object is not subscriptable
+
+[DEBUG] Trying chunk 3 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 3 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 4 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 4 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 5 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 5 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 6 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ✅ Success with deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 7 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 7 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 8 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 8 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 9 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 9 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 10 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 10 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 11 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 11 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 12 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 12 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 13 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 13 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 14 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 14 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 15 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 15 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 16 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 16 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 17 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ✅ Success with deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 18 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 18 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 19 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 19 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 20 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 20 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 21 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 21 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 22 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 22 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 23 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 23 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 24 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 24 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 25 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 25 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 26 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ✅ Success with deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 27 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 27 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 28 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 28 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 29 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 29 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 30 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 30 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 31 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 31 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 32 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 32 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 33 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 33 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 34 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 34 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 35 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ✅ Success with deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 36 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 36 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 37 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 37 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 38 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 38 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 39 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 39 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 40 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 40 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 41 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 41 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 42 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 42 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 43 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ✅ Success with deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 44 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 44 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 45 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 45 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 46 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 46 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 47 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 47 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 48 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 48 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Trying chunk 49 with deepseek/deepseek-r1-0528:free...
+
+[DEBUG] ❌ Failed with deepseek/deepseek-r1-0528🆓 Empty or invalid response from deepseek/deepseek-r1-0528:free
+
+[DEBUG] Trying chunk 49 with gpt-4o...
+
+[DEBUG] ✅ Success with gpt-4o
+
+[DEBUG] Aggregating final answer for prompt 1 with deepseek/deepseek-r1-0528:free...
+
+Final Answer for Prompt 1:
+
+Final answer failed: None
+
+Show all chunk summaries for Prompt 1
+
+Chunk 1 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "WHINT Document to SharePoint",
+        "type": "Document to SharePoint",
+        "sender": "CPI",
+        "receiver": "SharePoint"
+    },
+    {
+        "interface_name": "SLBC_Complexity_3_hight",
+        "type": "Complexity",
+        "sender": "SAP Cloud Integration",
+        "receiver": "SharePoint"
+    },
+    {
+        "interface_name": "WIC DEMO Trigger Flow",
+        "type": "Trigger Flow",
+        "sender": "ALM",
+        "receiver": "Online Payment Application"
+    },
+    {
+        "interface_name": "WIC DEMO Receiver A",
+        "type": "Receiver",
+        "sender": "ALM",
+        "receiver": "Online Payment Application"
+    },
+    {
+        "interface_name": "WIC DEMO Receiver C",
+        "type": "Receiver",
+        "sender": "ALM",
+        "receiver": "Online Payment Application"
+    }
+]
+
+Chunk 2 (model: gpt-4o, status: error, time: 2025-07-18T13:19:20.040728): Error generating response with deepseek/deepseek-r1-0528🆓 'NoneType' object is not subscriptable
+
+Chunk 3 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface Names, Types, Senders, and Receivers extracted from the data:
+
+Interface Name: RSAO_ODATA_SRV
+
+Type: Not specified
+Sender: Not specified
+Receiver: SAP Solution Manager
+Interface Name: InterfaceCatalogWithScenarios_Out | | ConfigurationScenario_In
+
+Type: File SOAP
+Sender: Not specified
+Receiver: Not specified
+Interface Name: InterfaceCatalogWithScenarios_Out | | InterfaceCatalog_In
+
+Type: File File
+Sender: Not specified
+Receiver: Not specified
+Chunk 4 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | ConfigurationScenario_In",
+        "type": null,
+        "sender": null,
+        "receiver": null
+    },
+    {
+        "interface_name": "AIC_RELEASE_PLANNING_SRV",
+        "type": null,
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "KUS HTTP 2 XI Response",
+        "type": null,
+        "sender": null,
+        "receiver": null
+    }
+]
+
+Chunk 5 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+Interface Name: TEST_IFD_IFC_Synch_Interface_OUT | | TEST_IFD_IFC_Synch_Interface_IN
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Interface Name: InterfaceDocumentation | | Inventory | InterfaceDocumentation
+
+Type: Not specified
+Sender: SAP CI
+Receiver: SharePoint
+Chunk 6 (model: deepseek/deepseek-r1-0528:free, status: success, time: 2025-07-18T13:19:20.040728):
+
+Extracted Interface Details:
+| Interface Name | Type | Sender | Receiver | |-------------------------------------|------|----------------|
+
+Chunk 7 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "Order",
+        "type": null,
+        "sender": "Airlines Check-In",
+        "receiver": "Billing"
+    },
+    {
+        "interface_name": "Order invoice",
+        "type": null,
+        "sender": "Billing",
+        "receiver": "CRM Europe"
+    },
+    {
+        "interface_name": "Fraport KSB Mediation TDispo-SAPx01_Test",
+        "type": null,
+        "sender": null,
+        "receiver": null
+    }
+]
+
+Chunk 8 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Here are the extracted interface names, types, senders, and receivers from the provided data:
+
+Interface Name: Reporting
+
+Type: Not specified
+Sender: Report Processing
+Receiver: Not specified
+Interface Name: Reporting
+
+Type: Not specified
+Sender: Report Generation
+Receiver: Billing
+Interface Name: Reporting
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Interface Name: Reporting
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Interface Name: Reporting
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Interface Name: Reporting
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Interface Name: K_S_Mapping
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Interface Name: ECEmployeeProfile
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Note: The type is not specified in the data provided.
+
+Chunk 9 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "TestMessage_Out |  | CorrelationQueueMessage_In",
+        "interface_type": "AMQP",
+        "sender": "RabbitMQ",
+        "receiver": "CorrelationQueueMessage_In"
+    }
+]
+
+Chunk 10 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "SI_INH_BDF_DE0001_BRANDB_UPLOAD_RESPONSE_AS_OB",
+        "type": "SOAP SOAP",
+        "sender": "BC_BDF_DE0001_BRANDBANK_EXP",
+        "receiver": "SI_INH_BDF_DE0001_BRANDB_GET_RESPONSE_SY_IB"
+    },
+    {
+        "interface_name": "IDOC Consumer WORKDAY EXCHANGE_RATE",
+        "type": "ProcessDirect",
+        "sender": "/ALMCLNT001/WORKDAY/EXCHANGE_RATE/EXCHANGE_RATE01/",
+        "receiver": null
+    }
+]
+
+Chunk 11 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface Names, Types, Senders, and Receivers:
+
+Interface Name: SR | WS_DIAGLS_GET_TECH_SYSTS
+
+Type: SOAP
+Sender: Not specified
+Receiver: SAP Solution Manager
+Interface Name: AOSSERV_SRV
+
+Type: Not specified
+Sender: Not specified
+Receiver: SAP Solution Manager
+Interface Name: EPM_OIA_L_1_SRV_02
+
+Type: Not specified
+Sender: Not specified
+Receiver: SAP Solution Manager
+Interface Name: OTC Customer Salesforce SC SAP
+
+Type: HTTP XI
+Sender: Not specified
+Receiver: Not specified
+Chunk 12 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "ILM_JOB_MONITOR_SERVICE",
+        "type": null,
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "TestMessage_Out |  | SessionQueueMessage_A_In",
+        "type": null,
+        "sender": null,
+        "receiver": null
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | TEST_CloudIntegration | UserCredentials_In",
+        "type": null,
+        "sender": null,
+        "receiver": null
+    }
+]
+
+Chunk 13 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface Name: WHINT WIC Message Mapping To Excel API
+Interface Type: HTTP
+Sender: Not specified in the data
+Receiver: SharePoint
+
+Chunk 14 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "DownloadQuery_Out |  | DownloadResponse_In",
+        "type": "O365_File File",
+        "sender": "SharePoint",
+        "receiver": null
+    },
+    {
+        "interface_name": "SimpleJSON_Out |  | XML_In",
+        "type": "SFTP SFTP",
+        "sender": null,
+        "receiver": null
+    }
+]
+
+Chunk 15 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface 1:
+
+Name: OrderCreateRequest_Out | | SalesOrderCreateRequest_In
+Type: SOAP AWS_SQS
+Sender: OrderCreateRequest_Out
+Receiver: SalesOrderCreateRequest_In
+Interface 2:
+
+Name: ConfigurationScenario_Out | | DocumentationPDF_In
+Type: SOAP File
+Sender: ConfigurationScenario_Out
+Receiver: DocumentationPDF_In
+Chunk 16 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface 1:
+
+Name: MessageTriggerRequest_Out | | IntegrationDirectory | ReceiverRules_In
+Type: Not specified
+Sender: MessageTriggerRequest_Out
+Receiver: ReceiverRules_In
+Interface 2:
+
+Name: MessageTriggerRequest_Out | | IntegrationDirectory | ReceiverAgreements_In
+Type: Not specified
+Sender: MessageTriggerRequest_Out
+Receiver: ReceiverAgreements_In
+Chunk 17 (model: deepseek/deepseek-r1-0528:free, status: success, time: 2025-07-18T13:19:20.040728): Based on the task instructions, I have extracted the required fields from the provided data:
+
+Extracted Data:
+interface_name	type	sender	receiver
+WHINT IFC Cloud Integration Landscape Check	HTTP Mail ProcessDirect	SAP API Management	SharePoint
+Explanation:
+Interface Name: Taken directly from the "name" field ("WHINT IFC Cloud Integration Landscape Check").
+Type: Extracted from the metadata entry where "name" is "Adapter" ("HTTP Mail ProcessDirect").
+Sender: Taken from sender.name ("SAP API Management").
+Receiver: Taken from receiver.name ("SharePoint").
+This extraction strictly adheres to the task requirements without additional assumptions.
+
+Chunk 18 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "SuministroFactEmitidas",
+        "type": "tEST2",
+        "sender": "",
+        "receiver": "GaLexy"
+    },
+    {
+        "interface_name": "file_out",
+        "type": "file_in",
+        "sender": "",
+        "receiver": ""
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out",
+        "type": "UM",
+        "sender": "",
+        "receiver": "SharePoint"
+    }
+]
+
+Chunk 19 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "wda_support_out |  | wda_support_in",
+        "type": "WebDAV SFTP",
+        "sender": "WebTimer",
+        "receiver": "wda_support_in"
+    },
+    {
+        "interface_name": "DownloadQueryProxy_Out |  | DownloadWithASMA_In",
+        "type": "SOAP O365_File",
+        "sender": "DownloadQueryProxy_Out",
+        "receiver": "DownloadWithASMA_In"
+    },
+    {
+        "interface_name": "FRA IATA Invoice",
+        "type": null,
+        "sender": null,
+        "receiver": null
+    }
+]
+
+Chunk 20 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "Test_Product_B | Dummy_Whint",
+        "type": "REST",
+        "sender": "https://whint.prod.apimanagement.eu10.hana.ondemand.com:443/dummy/whint",
+        "receiver": "https://whint.de"
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | MessageMapping | MessageMapping_In",
+        "type": "SOAP SOAP",
+        "sender": "http://winwpo.sap.whint.de:50000/XISOAPAdapter/MessageServlet?senderParty=&senderService=WHINT_IFM&receiverParty=&receiverService=&interface=MessageMapping_Out&interfaceNamespace=http%3A%2F%2Fwhint.de%2Fxi%2FIFD",
+        "receiver": null
+    }
+]
+
+Chunk 21 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "QueueMessageRequestConfirmation_Out",
+        "type": "QueueMessageConfirmation_In",
+        "sender": "RabbitMQ",
+        "receiver": null
+    },
+    {
+        "interface_name": "OrderCreateRequest",
+        "type": "SalesOrderERPCreateRequest_In",
+        "sender": null,
+        "receiver": null
+    }
+]
+
+Chunk 22 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+Interface Name: CALM XML Mapping
+
+Type: Not specified
+Sender: Not specified
+Receiver: Not specified
+Interface Name: AGS_BPA_EXRATE_SETUP_SRV
+
+Type: Not specified
+Sender: Not specified
+Receiver: SAP Solution Manager
+Interface Name: SAM_SRV
+
+Type: Not specified
+Sender: Not specified
+Receiver: SAP Solution Manager
+Chunk 23 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "lnr@priceadapter-x-price-error",
+        "type": "REST",
+        "sender": "dev-aws-lnr@priceadapter-pubsub",
+        "receiver": null
+    },
+    {
+        "interface_name": "ECB_CurrencyRatesQuery_In |  | WHINT_MTJ_ECB | EXCHANGE_RATE.EXCHANGE_RATE01",
+        "type": "SOAP IDoc_AAE",
+        "sender": null,
+        "receiver": "SAP S/4HANA"
+    },
+    {
+        "interface_name": "AGS_BPA_GW_KPI_SRV",
+        "type": null,
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "DBS_SAI_APP_SRV",
+        "type": null,
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    }
+]
+
+Chunk 24 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "TEST_IFD_IFC_Asynch_Interface_OUT | Party_TEST | Service_TEST | TEST_IFD_IFC_Interface_3rd_IN",
+        "type": "Asynch",
+        "sender": "TEST_IFD_IFC_Asynch_Interface_OUT",
+        "receiver": "TEST_IFD_IFC_Interface_3rd_IN"
+    },
+    {
+        "interface_name": "TransientNonADQueuePM_Out |  | TestFile_In",
+        "type": "Unknown",
+        "sender": "TransientNonADQueuePM_Out",
+        "receiver": "TestFile_In"
+    }
+]
+
+Chunk 25 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Here are the extracted interface names, types, senders, and receivers from the provided data:
+
+Interface Name: OrderCreateRequest_Out | | HeaderMessage_In
+
+Type: Not explicitly provided
+Sender: RabbitMQ
+Receiver: RabbitMQ
+Interface Name: MessageTriggerRequest_Out | | Mail_In
+
+Type: Not explicitly provided
+Sender: Not explicitly provided
+Receiver: Not explicitly provided
+The data for the third interface is incomplete and thus not included in the extraction.
+
+Chunk 26 (model: deepseek/deepseek-r1-0528:free, status: success, time: 2025-07-18T13:19:20.040728): <think>Okay, let's tackle this task step by step. The user wants me to extract interface names, types, senders, and receivers from the provided data. First, I need to understand the structure of the data given.
+
+Looking at the data, there are multiple entries, each with an "id", "name", and "metadata" array. Each metadata entry has "name" and "value" fields. The task is to extract specific pieces of information from these entries.
+
+Starting with the interface names. The "name" field in each main entry seems to be the interface name. For example, the first entry has "Postman | GWSAMPLE_BASIC". So the interface name here would be "Postman | GWSAMPLE_BASIC".
+
+Next, the type. The metadata includes an "Adapter" entry, which probably indicates the interface type. For instance, the first entry has "Adapter": "ODATA", so the type is ODATA. Similarly, the second entry has "REST" as the Adapter value.
+
+Now, senders and receivers. The metadata has entries like "E2E_S_URL-1" and "E2E_T_URL-1". The "S" likely stands for Sender and "T" for Target (Receiver). So for each interface, I need to look for these entries. For example, in the first entry, "E2E_S_URL-1" is "https://whint.prod...", which is the sender, and "E2E_T_URL-1" is "/IWFND/CATALOGSERVICE...", the receiver.
+
+Wait, but in the second entry, the "E2E_T_URL-1" is "https://whint.de", which is a URL. So maybe the sender and receiver URLs are in those fields. The third entry is cut off, but assuming it follows the same structure, I can extract what's available.
+
+Also, the "Created" and "Changed" fields have values with emails. But the task doesn't mention extracting those, so I'll ignore them unless specified.
+
+I need to go through each entry in the data. The third entry is incomplete in the provided data, so I can only process the first two fully. The third one might be missing metadata, so maybe it's not possible to extract all fields for it.
+
+So compiling the information:
+
+First interface:
+
+Name: Postman | GWSAMPLE_BASIC
+Type: ODATA
+Sender: https://whint.prod... (from E2E_S_URL-1)
+Receiver: /IWFND/CATALOGSERVICE... (from E2E_T_URL-1)
+Second interface:
+
+Name: Test_Product_B | Dummy_Whint
+Type: REST
+Sender: https://whint.prod.../dummy/whint (E2E_S_URL-1)
+Receiver: https://whint.de (E2E_T_URL-1)
+Third interface (incomplete data):
+
+Name: Postman | HelloWorldAPI
+The metadata isn't provided, so maybe there's no data to extract for type, sender, receiver. But the user might want to list it with available info. However, since the metadata array isn't shown, perhaps it's best to include it but note that some fields are missing.
+But the user's data cuts off at the third entry's metadata. So maybe the third entry can't be processed. However, the user might expect to list it even if some info is missing. But according to the task, extract all possible. So perhaps include the name, but leave others blank if not present.
+
+Wait, the task says "extract all interface names, types, senders, and receivers from this data." So if the data is incomplete, we can only extract what's available. The third entry's metadata isn't provided, so we can't extract type, sender, receiver. But the name is present. Should we include it with empty fields? The task says "extract all", so maybe include it but with N/A for missing fields.
+
+But looking at the data provided, the third entry is:
+
+{"id": "Qjyzz9AmUb4", "name": "Postman | HelloWorldAPI", "metadata
+
+It ends there, so the metadata array isn't present. Therefore, we can't extract any metadata for it. So the third entry's name is "Postman | HelloWorldAPI", but no metadata. So in the output, we can list the name, but the other fields would be blank or N/A.
+
+So the final answer would have three entries, with the third having only the name filled.
+
+I need to present this in a structured format, likely a table. The user didn't specify the format, but the example uses markdown. So a table with columns: Interface Name, Type, Sender, Receiver.
+
+Double-checking each entry:
+
+First entry:
+
+Name: Postman | GWSAMPLE_BASIC
+Type: ODATA (from Adapter)
+Sender: E2E_S_URL-1 value
+Receiver: E2E_T_URL-1 value
+Second entry:
+
+Name: Test_Product_B | Dummy_Whint
+Type: REST (Adapter)
+Sender: E2E_S_URL-1 value
+Receiver: E2E_T_URL-1 value
+Third entry:
+
+Name: Postman | HelloWorldAPI
+Type: Not available
+Sender: Not available
+Receiver: Not available
+So the table would have three rows, with the third row's Type, Sender, Receiver left empty or marked as N/A.
+
+That's the plan. Now, structure the answer accordingly. </think>
+
+Here is the extracted information structured as requested:
+
+Interface Name	Type	Sender URL	Receiver URL
+Postman | GWSAMPLE_BASIC	ODATA	https://whint.prod.apimanagement.eu10.hana.ondemand.com:443/GWSAMPLE_BASIC	/IWFND/CATALOGSERVICE/ServiceCollection
+Test_Product_B | Dummy_Whint	REST	https://whint.prod.apimanagement.eu10.hana.ondemand.com:443/dummy/whint	https://whint.de
+Postman | HelloWorldAPI	-	-	-
+Key details extracted:
+
+Interface Names: Taken directly from the "name" field of each entry
+Types: Derived from "Adapter" values in metadata (ODATA/REST)
+Senders: Extracted from "E2E_S_URL-1" values in metadata
+Receivers: Extracted from "E2E_T_URL-1" values in metadata
+Note: The third interface ("Postman | HelloWorldAPI") has incomplete metadata in the provided data sample, preventing full extraction of type/sender/receiver information.
+
+Chunk 27 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "ManagedFileTransfer_Out |  | FILE_B | ManagedFileTransfer_In",
+        "type": "FILE_B",
+        "sender": "SAP S/4HANA",
+        "receiver": "SAP S/4HANA"
+    },
+    {
+        "interface_name": "FileTransfer_Out | WSM |  | ManagedFileTransfer_In",
+        "type": "WSM",
+        "sender": null,
+        "receiver": "SAP S/4HANA"
+    }
+]
+
+Chunk 28 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface Name: WHINT IMS Azure IS - Service Bus
+Interface Type: HTTP ProcessDirect
+Sender: SAP CI
+Receiver: e-Mail Application
+
+Chunk 29 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Here are the extracted interface details:
+
+Interface Name: wda_out | | wda_in
+
+Type: WebDAV SFTP
+Sender: WebTimer
+Receiver: Not specified
+Interface Name: ReadRequest | | BAPI_VENDOR_GETDETAIL
+
+Type: SOAP RFC
+Sender: Not specified
+Receiver: SAP Solution Manager
+Interface Name: ReadRequest | | BAPI_CUSTOMER_GETDETAIL2
+
+Type: Not specified
+Sender: Not specified
+Receiver: SAP Solution Manager
+Chunk 30 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "/HOAG/AB_KA_RFC_GET_POSTED",
+        "type": "REST RFC",
+        "sender": "tbd",
+        "receiver": "tbd"
+    },
+    {
+        "interface_name": "MessageFromServiceBus_Out",
+        "type": "AMQP SOAP",
+        "sender": null,
+        "receiver": null
+    }
+]
+
+Chunk 31 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "EPM_VP_LT_30_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "CATALOGSERVICE",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "USAGEEXTRACTOR",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_AI",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "FileWithAttachment_test_out |  | FileTransfer_In",
+        "type": "File File",
+        "sender": "FileWithAttachment_Send_Test",
+        "receiver": null
+    }
+]
+
+Chunk 32 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "anaplan@sapcpi-outdelivery-vac",
+        "type": "REST",
+        "sender": "dev-aws-anaplan@sapcpi-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "anaplan@sapcpi-outdelivery-vca-error",
+        "type": "REST",
+        "sender": "dev-aws-anaplan@sapcpi-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "anaplan@sapcpi-purchaseorder-bem-dlq",
+        "type": "REST",
+        "sender": "dev-aws-anaplan@sapcpi-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "anaplan@sapcpi-purchaseorder-chl-dlq",
+        "type": "REST",
+        "sender": "dev-aws-anaplan@sapcpi-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    }
+]
+
+Chunk 33 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "Postman | SOAP_API_TEST_1",
+        "type": "SOAP",
+        "sender": "https://whint.test02.apimanagement.eu10.hana.ondemand.com:443/workflow-service/odata/v1/tcm",
+        "receiver": "https://whint.prod.apimanagement.eu10.hana.ondemand.com:443/1/whintslbctest"
+    }
+]
+
+Chunk 34 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface Names, Types, Senders, and Receivers:
+
+Interface Name: anaplan@sapcpi-stockmvt-vac
+
+Type: REST
+Sender: dev-aws-anaplan@sapcpi-pubsub
+Receiver: dev-ric-mb-defra-aws
+Interface Name: anaplan@sapcpi-purchaseorder-pia
+
+Type: REST
+Sender: dev-aws-anaplan@sapcpi-pubsub
+Receiver: dev-ric-mb-defra-aws
+Interface Name: anaplan@sapcpi-purchaseorder-vac
+
+Type: REST
+Sender: dev-aws-anaplan@sapcpi-pubsub
+Receiver: dev-ric-mb-defra-aws
+Interface Name: anaplan@sapcpi-purchaseorder-vca
+
+Type: REST
+Sender: dev-aws-anaplan@sapcpi-pubsub
+Receiver: dev-ric-mb-defra-aws
+Chunk 35 (model: deepseek/deepseek-r1-0528:free, status: success, time: 2025-07-18T13:19:20.040728): Based on the provided data, here are the extracted interface details. Senders and receivers are not present in the data, so those fields are left blank as they cannot be extracted. Only complete entries are processed (the last entry is incomplete and omitted).
+
+Interface Name	Type	Sender	Receiver
+dataplatform-sit-movements	REST		
+dataplatform-sit-movements-dlq	REST		
+anaplan@sapcpi-salesorder-vca-error	REST		
+dataplatform-sit-movements-error	REST		
+Explanation:
+Interface Name: Directly from the "name" field of each object.
+Type: Extracted from the "value" in metadata where "name" is "Adapter".
+Sender/Receiver: No corresponding fields exist in the data, so left blank.
+Omitted Entry: The incomplete object ("deepglobal-customer") is excluded due to truncated metadata.
+Chunk 36 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "lnr@diamondadapter-q-markets-dlq",
+        "type": "REST",
+        "sender": "dev-aws-lnr@diamondadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "lnr@diamondadapter-q-nonfinishedproducts-prices",
+        "type": "REST",
+        "sender": "dev-aws-lnr@diamondadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "lnr@equipmentadapter-q-equipment-error",
+        "type": "REST",
+        "sender": "dev-aws-lnr@equipmentadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "lnr@equipmentadapter-s-equipment",
+        "type": "REST",
+        "sender": "dev-aws-lnr@equipmentadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    }
+]
+
+Chunk 37 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "lnr@stockadapter-q-availablestock-dlq",
+        "type": "REST",
+        "sender": "dev-aws-lnr@stockadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "lnr@stockadapter-q-availablestock-error",
+        "type": "REST",
+        "sender": "dev-aws-lnr@stockadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "lnr@stockadapter-s-availablestock",
+        "type": "REST",
+        "sender": "dev-aws-lnr@stockadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    },
+    {
+        "interface_name": "lnr@stockadapter-s-availablestock-dlq",
+        "type": "REST",
+        "sender": "dev-aws-lnr@stockadapter-pubsub",
+        "receiver": "dev-ric-mb-defra-aws"
+    }
+]
+
+Chunk 38 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Here are the extracted interface names, types, senders, and receivers from the provided data:
+
+Interface Name: sap-qp-drop-rdp
+
+Type: REST
+Sender: Not specified
+Receiver: Not specified
+Interface Name: sap-qp-drop-rdp-dlq
+
+Type: REST
+Sender: Not specified
+Receiver: Not specified
+Interface Name: lnr@diamondadapter-x-shippingleadtimes-dlq
+
+Type: REST
+Sender: Not specified
+Receiver: Not specified
+Interface Name: sap-qp-drop-rdp-error
+
+Type: REST
+Sender: Not specified
+Receiver: Not specified
+Interface Name: lnr@diamondadapter-x-stonestocks
+
+Type: Not fully provided in the data snippet
+Sender: Not specified
+Receiver: Not specified
+Note: The data provided does not specify senders and receivers for the interfaces.
+
+Chunk 39 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "pega@proto-stockmvt-rdp",
+        "type": "REST",
+        "sender": null,
+        "receiver": null
+    },
+    {
+        "interface_name": "pega@proto-stockmvt-rdp-dlq",
+        "type": "REST",
+        "sender": "dev-aws-pega@proto-pubsub",
+        "receiver": null
+    },
+    {
+        "interface_name": "pega@proto-stockmvt-rdp-error",
+        "type": "REST",
+        "sender": "dev-aws-pega@proto-pubsub",
+        "receiver": null
+    },
+    {
+        "interface_name": "pega@sce-outdelivery-rdp-dlq",
+        "type": "REST",
+        "sender": "dev-aws-pega@sce-pubsub",
+        "receiver": null
+    }
+]
+
+Chunk 40 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface Names, Types, Senders, and Receivers:
+
+Interface Name: sfsc@mulesoft-clientmerge
+
+Type: REST
+Sender: dev-aws-sfsc@mulesoft-pubsub
+Receiver: Not specified
+Interface Name: sfscrdv@mulesoft-q-appointment
+
+Type: REST
+Sender: dev-aws-sfscrdv@mulesoft-pubsub
+Receiver: Not specified
+Interface Name: sfscrdv@mulesoft-q-appointment-dlq
+
+Type: REST
+Sender: dev-aws-sfscrdv@mulesoft-pubsub
+Receiver: Not specified
+Interface Name: sfscrdv@mulesoft-q-appointment-error
+
+Type: REST
+Sender: dev-aws-sfscrdv@mulesoft-pubsub
+Receiver: Not specified
+Note: The data provided does not specify receivers for these interfaces.
+
+Chunk 41 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | InterfaceCatalog_In",
+        "type": "InterfaceCatalog_In",
+        "sender": "WHINT_IFM",
+        "receiver": ""
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | SystemCatalog_In",
+        "type": "SystemCatalog_In",
+        "sender": "WHINT_IFM",
+        "receiver": ""
+    }
+]
+
+Chunk 42 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "Message_EO_Out",
+        "type": "Outbound",
+        "sender": "SAP Solution Manager",
+        "receiver": "SharePoint"
+    },
+    {
+        "interface_name": "AGS_KPI_HIERARCHY_SRV",
+        "type": null,
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | WIC | CommunicationChannels_In",
+        "type": null,
+        "sender": "SharePoint",
+        "receiver": "SharePoint"
+    }
+]
+
+Chunk 43 (model: deepseek/deepseek-r1-0528:free, status: success, time: 2025-07-18T13:19:20.040728): Based on the provided data, here are the extracted interface details for all complete and valid entries:
+
+Interface Name	Type	Sender	Receiver
+CR | CO_SMDUPGRADE_AGENT_PORTS_VI	SOAP		SharePoint
+CR | CO_SMDUPGRADE_LEGACY_PORTS_VI	SOAP		SharePoint
+CR | ZAKCO_MANAGED_FILE_TRANSFER_OU	SOAP		SharePoint
+Key Observations:
+Sender Information: No sender details exist in the provided data (the sender field is absent in all entries).
+Incomplete Data: The fourth entry (CR \| ZDEC...) was truncated and omitted due to incomplete/malformed structure.
+Consistency: All valid interfaces use the SOAP adapter type and have SharePoint as the receiver.
+Methodology:
+Interface Name: Directly extracted from the name field of each object.
+Type: Derived from the value of the Adapter key within the metadata array.
+Sender: Left blank (no sender data exists in any entry).
+Receiver: Extracted from receiver.name.
+Validation: Only fully structured objects (first three entries) were processed; the fourth was unreadable.
+This extraction strictly adheres to the task requirements using explicitly available fields.
+
+Chunk 44 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "EPM_VP_L_GT_90_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_BPA_PF_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "TECHMON",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_GBC_ODATA_BPMN_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_GBC_ODATA_GBM_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_GBC_ODATA_GOM_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    }
+]
+
+Chunk 45 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "RS_BCT_ICI_SERVICE",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_CC_ODATA_CCITY",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AI_SOLMAN_ALERTINBOX_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "LREP_SUPPORT_FRAMEWORK_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_ESD_ISSUE_ODATA_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_ESD_ISSUE_REPORT_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    }
+]
+
+Chunk 46 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "SR | E2EEM_DATA_COLLECTION_PUSH",
+        "type": "SOAP",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | DMA | LandscapeCheck_In",
+        "type": "SOAP File",
+        "sender": "SharePoint",
+        "receiver": "SharePoint"
+    },
+    {
+        "interface_name": "AI_SMCP_GW_ODATA_SRV",
+        "type": null,
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | WHINT_MMA_TEST | Protocol_In",
+        "type": null,
+        "sender": "SharePoint",
+        "receiver": "SharePoint"
+    }
+]
+
+Chunk 47 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "DSWP_CDC_DYNAMIC_TILE_SRV",
+        "type": "receiver",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "LREPSUPPORT_FRAMEWORK_SRV",
+        "type": "receiver",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "MessageTriggerRequest_Out |  | IMK | InterfaceMonitoringNoMail_In",
+        "type": "sender and receiver",
+        "sender": "SharePoint",
+        "receiver": "SharePoint"
+    }
+]
+
+Chunk 48 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728):
+
+[
+    {
+        "interface_name": "EPM_VP_L_BT_60_90_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "IT_CALENDAR",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "SEPM_HANA_EXT_PAL_ODATA_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "AGS_GENC_ODATA_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "E2E_ICIDB_ODATASERVICE",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    },
+    {
+        "interface_name": "SISE_SO_ODATA_SRV",
+        "type": "E2E_S_URL-1",
+        "sender": null,
+        "receiver": "SAP Solution Manager"
+    }
+]
+
+Chunk 49 (model: gpt-4o, status: success, time: 2025-07-18T13:19:20.040728): Interface 1:
+
+Name: MessageTriggerRequest_Out | | Steps_1_5 | MessageVolumeReport_In
+Type: SOAP File
+Sender: SharePoint
+Receiver: SharePoint
+Interface 2:
+
+Name: TopicMessage_Out | | DirectType | Message_In
+Type: RabbitMQ SFTP
+Sender: SharePoint
+Receiver: RabbitMQ

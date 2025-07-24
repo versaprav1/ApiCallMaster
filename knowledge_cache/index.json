@@ -1,0 +1,10 @@
+{
+  "a7fd8ff26bc3bb2eed616fb861c1d022": {
+    "query_hash": "a7fd8ff26bc3bb2eed616fb861c1d022",
+    "endpoint": "https://whint.prod.apimanagement.eu10.hana.ondemand.com:443/wic/interfaces/sap",
+    "created_at": "2025-07-18T15:24:47.294783",
+    "last_accessed": "2025-07-18T15:24:47.294783",
+    "total_items": 5000,
+    "summary_preview": "### 1. Direct Answer to the User's Question\n\nThe WHINT API data reveals a comprehensive list of interfaces involving SAP systems. Key interfaces include those with SAP Solution Manager, SAP S/4HANA, S..."
+  }
+}
