@@ -1,0 +1,11 @@
+{
+  "final_summary": "The Confluence URL for the WHINT WIC Interface Catalog is not explicitly provided in the data summary. However, the summary includes various interface details and data flows related to WHINT integrations, such as \"WHINT Document to SharePoint,\" \"WIC DEMO Trigger Flow,\" and \"WHINT IFM Azure IS - Read API.\" These interfaces involve different data sources like \"CPI_CF\" and \"CPI_EU,\" and receivers such as SharePoint and Azure Integration Services. To find the specific Confluence URL, you would typically need access to the organization's internal documentation or contact the system administrator responsible for maintaining the WHINT WIC Interface Catalog.",
+  "timestamp": "2025-08-20T16:10:23.724241",
+  "llm_model": "gpt-4o",
+  "provenance": {
+    "summaries_file": "knowledge_summaries/db_lookup_adb449c27d27759e2082309fe9643a03.json",
+    "prompt_templates": [
+      "whats the confluence url for whint wic interface catalog"
+    ]
+  }
+}

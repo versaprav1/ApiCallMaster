@@ -1,0 +1,61 @@
+Phase 1: Assets-first Q&A Integration
+
+Objective
+- Answer user questions from local assets in assets/attached_assets before calling live WHINT API.
+- Reuse existing methods to keep LLM prompts small and avoid token limits.
+
+Scope
+- Adds an assets-first gate in the main app before the live API flow.
+- Uses db_lookup -> llm_synthesis to produce concise answers from JSON assets.
+- Falls back to existing live API path if assets are missing or processing fails.
+
+Key Files
+- app.py: entry point, integrates the assets-first gate.
+- methods/db_lookup.py: field-based filtering and per-prompt summarization.
+- methods/llm_synthesis.py: final small LLM synthesis from summaries.
+- src/llm_providers.py: model-aware behavior (unchanged in this phase).
+- src/knowledge_store.py: cache facility (not yet wired into the new path in Phase 1).
+
+User Flow
+1) User clicks "Ask AI Assistant".
+2) App checks for latest all_data_*.json in assets/attached_assets (fallback: all_data_sample.json).
+3) If an asset exists:
+   - Load JSON (unwrap .data[] if present) as records.
+   - Run db_lookup with [user_question] to generate a per-prompt summary file.
+   - Run llm_synthesis with the generated summary file and selected model (supports local Ollama).
+   - Show answer labeled "from assets" and short-circuit the live API path.
+4) If no asset or failure:
+   - Fall back to the existing live API flow (query generation -> endpoint routing -> API call -> analysis).
+
+Token Management Strategy
+- Early pruning: db_lookup reduces the working set before any LLM use.
+- Small final prompts: llm_synthesis consumes summaries instead of raw data.
+- Local models: Ollama can be used for synthesis to avoid rate limits/cost.
+
+Configuration & Controls
+- No new settings required in Phase 1; the feature activates automatically if assets are present.
+- Future phases may add sidebar toggles (prefer assets, verify with API, use graph RAG, etc.).
+
+Error Handling
+- Missing assets: skip assets path with a warning; continue via live API.
+- JSON issues: surface a brief warning; continue via live API.
+- LLM errors: show concise error; app continues normally.
+
+Testing Notes
+- Place a valid all_data_*.json or all_data_sample.json in assets/attached_assets.
+- Start app and ask a question; "Answer (from assets)" should render without hitting live API.
+- Remove/rename asset; the app should fall back to live API path unchanged.
+
+Data Mode (Added in Phase 1)
+- Intent routing: If the question asks to "list/show/extract all" (e.g., mentions list all, export, csv, table, interfaces), the app switches to Data Mode.
+- Streaming extraction: Uses ijson to stream-read the asset JSON (tries 'data.item' then 'item') to collect ALL records without loading the full file into memory.
+- Table rendering: Displays a paginated table (page size 50/100/200/500), shows total count, and includes CSV/JSON download buttons.
+- Optional summary: A "Summarize results" checkbox creates a compact stats object (counts by type; top senders/receivers) and runs a small LLM synthesis to keep token usage minimal.
+- Fallback: If streaming yields no records (unexpected schema), it falls back to a standard JSON load.
+- Dependencies: ijson was added to pyproject.toml for streaming parsing.
+
+Future Work (Phase 2+)
+- Add graph-based retrieval (methods/graph_rag) and persist graph for faster subsequent queries.
+- Add hierarchical summarization (methods/tree_summarization) for very large datasets.
+- Wire knowledge_store caching for assets responses keyed by (question, data_hash).
+- Optional vector RAG with embeddings and a vector store.

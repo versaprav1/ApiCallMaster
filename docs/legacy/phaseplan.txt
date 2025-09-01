@@ -1,0 +1,96 @@
+Assets-first Q&A plan for ApiCallMaster
+Objectives
+Use assets/attached_assets as the primary knowledge source.
+Answer from assets first; only call live WHINT API if assets are missing or insufficient.
+Avoid token limits via chunking, summarization, and compact LLM prompts.
+Leverage existing methods with minimal new code.
+High-level flow
+On Ask:
+Check for assets (prefer latest all_data_*.json, fallback to all_data_sample.json).
+If found: run offline pipeline → produce answer → cache → show.
+If not found or offline pipeline returns empty: run current live API flow unchanged.
+Components to use (already in repo)
+Field/rule prefilter: methods/db_lookup.py
+Hierarchical summarization: methods/tree_summarization.py
+Graph-based retrieval: methods/graph_rag/ (graph.py, retriever.py)
+Final LLM synthesis: methods/llm_synthesis.py
+Caching: src/knowledge_store.py
+Model-aware chunk sizing: src/llm_providers.py (get_optimal_chunk_size, chunking helpers)
+Pipeline (assets-first)
+Step 0: Detect and load assets
+Resolve the newest all_data_*.json in assets/attached_assets/ (or all_data_sample.json).
+Normalize to list of records if root is {"data": [...]}.
+Compute a data_hash for caching (consistent with db_lookup.run).
+Step 1: Pre-filter to reduce working set
+Run db_lookup.run(query=user_question, data=records, prompt_templates=[user_question]).
+Persist the summary JSON it creates in knowledge_summaries/ for reuse by synthesis.
+Step 2: Route to the best offline strategy
+Relationship/path questions (e.g., sender/receiver, “related to”): build/load a WHINTGraph once and query with WHINTGraphRAG for compact, structured context.
+Broad list/extract/summarize: run tree_summarization.run with chunk size tuned to the selected model’s context.
+Optional: vector_rag.run can pull a small top-k set (currently a stub; fine for phase 1 as a light filter).
+Step 3: Final synthesis (small prompt)
+Use methods/llm_synthesis.py to synthesize a final answer from per-prompt summaries/contexts.
+Use your selected model (Ollama works; no API key issues now).
+Step 4: Cache and return
+Store final answer and inputs in KnowledgeStore keyed by (question, endpoint='assets', data_hash).
+Display answer with a note “Answered from local assets”. Offer an optional live-API verification step.
+Step 5 (optional): Verify with live API
+If toggled, run existing live API path and show diffs/consistency notes.
+Token management
+Model-aware chunk sizing
+Use llm_manager.get_optimal_chunk_size(selected_model) for chunk sizes and overlap; it aligns with model context.
+Early pruning
+Always prune via db_lookup to shrink records before any LLM step.
+Hierarchical summarization
+Use tree_summarization.run to summarize in small chunks then summarize the summaries.
+Compact context for LLM
+Feed synthesis with short summaries or graph snippets, not raw records.
+Prefer local Ollama for heavy steps to avoid cost/rate limits.
+Integration points (no code now; locations to wire)
+Gate insertion in chat_page():
+Right after user presses “Ask AI Assistant”, before current “Create API query” block in app.py (around the section starting near lines 999–1010).
+If assets available: run offline pipeline; if returns useful answer, short-circuit the live API path.
+Caching:
+Reuse st.session_state.knowledge_store for assets answers (use endpoint label like assets and data_hash).
+UX and controls
+Add sidebar toggles:
+“Prefer assets when available” (default on).
+“Use graph-based retrieval for relationship questions”.
+“Use hierarchical summarization for large datasets”.
+“Verify with live API”.
+Status messages:
+“Answering from local assets…”
+“Building knowledge graph…” (only on first run; cache saved graph to disk via WHINTGraph.save_graph).
+Performance & persistence
+Precompute and persist:
+On first asset use: build WHINTGraph, save to assets/attached_assets/graph_rag_data/ and reload on subsequent runs.
+Keep per-prompt summaries in knowledge_summaries/ keyed by data_hash.
+Background warming:
+Optionally warm graph/index after app start in background to reduce first-query latency.
+Error handling
+Missing assets: show a clear message and automatically fall back to live API.
+Malformed JSON: show a concise parsing error; skip to live API.
+Graph build errors: gracefully degrade to tree_summarization.
+LLM timeouts: retry with reduced chunk size or switch to a smaller local model.
+Rollout plan
+Phase 1 (MVP):
+Assets detection + db_lookup → tree_summarization → llm_synthesis, caching, assets-first gate.
+Phase 2:
+Add Graph RAG path and persistence (WHINTGraph, WHINTGraphRAG).
+Phase 3 (optional):
+Add embedding/vector store RAG for semantic retrieval (e.g., Chroma/Pinecone) and recursive text splitting; keep as optional path.
+Phase 4:
+Add live-API verification and result diff view.
+Acceptance criteria
+If assets/attached_assets has data, the app answers from assets without calling live API.
+Large JSONs do not trigger token overflow; final synthesis prompts stay within limits.
+Caching avoids repeated recomputation for identical (question, data_hash).
+Optional: Graph answers load quickly on subsequent runs (persisted graph).
+Risks and mitigations
+Very large assets: mitigate with early pruning + hierarchical summarization.
+First-run latency (graph build): mitigate with persistence and optional background warm-up.
+Data freshness: show asset timestamp; offer a “Verify with live API” toggle.
+Related prior art (implemented/available ideas)
+Recursive chunking with overlap and model-aware chunk size is already supported via src/llm_providers.py helpers and tree_summarization.py.
+Graph-based retrieval is implemented in methods/graph_rag/ and can be persisted/loaded.
+A vector-based RAG path (embeddings + vector DB) can be added later if needed; frameworks like LangChain/LlamaIndex align with this plan.

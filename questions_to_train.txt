@@ -1,0 +1,27 @@
+Inventory: “List all Interfaces…”
+interacting with a specific system (e.g. SAP ERP)
+of a specific type (e.g. SAP_IS_CI in Dev)
+using a specific adapter (e.g. SFTP)
+of an Object (e.g. Customer)
+of specific team (e.g. “SAP Sales” as property)
+belonging to domain Finance - which are tagged with specific values (e.g. Tag “Domain” with value “Finance”)
+which are linked to an EAM interface
+which are in to-do state (not complete according to to-do-configuration)
+Backlog/Project related (still inventory): “List all Interfaces…”
+which are WIP (not available in prod and)
+which have to be tested next week (according to date property)
+which are in test mode (status property)
+of specific project (tag/or property value)
+belonging to build phase 1 of project X (properties)
+Reporting: “List all Interfaces…”
+with Traffic in the last month
+with a Robustness lower than 50 in Prod
+belonging to a group (e.g. domain/brand/etc.) by traffic
+with high traffic (> 100000 msg/month)
+with high frequency (> 1000 msg/h)
+w/out traffic in the last XX days (decommissioning list)
+Show the Top 20 Interfaces in Prod regarding message count of last month/week/day
+Show the Top 20 Interfaces in Prod regarding execution time (performance) of last month/week/day
+Checks: “List all Interfaces…”
+with unexpected traffic of last day (based on average traffic of last XX months/weeks/days)
+with different versions across the landscape environments

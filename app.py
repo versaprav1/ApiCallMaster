@@ -12,9 +12,92 @@ from src.llm_providers import LLMProviderManager
 from dotenv import load_dotenv
 import re
 load_dotenv()
+from methods.db_lookup import run as db_lookup_run
+from methods.llm_synthesis import run as llm_synthesis_run
+import pandas as pd
+import io
+from pathlib import Path as _Path
+import json as _json
+from datetime import datetime as _dt
+
+def _save_run_to_disk(question_text, answer_text, meta=None, model_name=None):
+    """Persist a Q&A run to disk as JSONL and numbered Q&A file; large answers are stored in a separate file.
+    Returns the record dict that was written.
+    """
+    try:
+        runs_dir = _Path("runs")
+        runs_dir.mkdir(exist_ok=True)
+
+        timestamp = _dt.utcnow().strftime("%Y%m%dT%H%M%SZ")
+        record = {
+            "timestamp": timestamp,
+            "question": question_text or "",
+            "model": model_name or "",
+            "meta": meta or {},
+        }
+
+        # If answer is very large, write it to a separate file for easier inspection
+        if isinstance(answer_text, str) and len(answer_text) > 5000:
+            answer_file = runs_dir / f"answer_{timestamp}.md"
+            answer_file.write_text(answer_text, encoding="utf-8")
+            record["answer_file"] = str(answer_file)
+            record["answer_length"] = len(answer_text)
+        else:
+            record["answer"] = answer_text if isinstance(answer_text, str) else _json.dumps(answer_text or {})
+
+        # Append JSONL line
+        jsonl_path = runs_dir / "runs.jsonl"
+        with jsonl_path.open("a", encoding="utf-8") as f:
+            f.write(_json.dumps(record, ensure_ascii=False) + "\n")
+
+        # Create/update numbered Q&A file
+        qa_file = runs_dir / "qa_sessions.md"
+        
+        # Read existing content to get current count
+        current_count = 0
+        if qa_file.exists():
+            with qa_file.open("r", encoding="utf-8") as f:
+                content = f.read()
+                # Count existing Q&A entries
+                current_count = content.count("## Q&A #")
+        
+        # Append new Q&A entry
+        with qa_file.open("a", encoding="utf-8") as f:
+            f.write(f"\n## Q&A #{current_count + 1}\n\n")
+            f.write(f"**Timestamp:** {timestamp}\n\n")
+            f.write(f"**Model:** {model_name or 'N/A'}\n\n")
+            f.write(f"**Source:** {meta.get('source', 'N/A') if meta else 'N/A'}\n\n")
+            f.write("### Question\n\n")
+            f.write(f"{question_text}\n\n")
+            f.write("### Answer\n\n")
+            
+            if isinstance(answer_text, str) and len(answer_text) > 5000:
+                f.write(f"*Large answer saved to: {answer_file}*\n\n")
+                f.write(f"*Answer length: {len(answer_text)} characters*\n\n")
+            else:
+                f.write(f"{answer_text}\n\n")
+            
+            # Add data validation info
+            if meta:
+                f.write("### Data Validation\n\n")
+                if "total" in meta and "filtered" in meta:
+                    f.write(f"- **Total records in source:** {meta['total']}\n")
+                    f.write(f"- **Records after filtering:** {meta['filtered']}\n")
+                    f.write(f"- **Filter applied:** {meta.get('filter_type', 'N/A')}\n")
+                if "raw_items" in meta:
+                    f.write(f"- **API response items:** {meta['raw_items']}\n")
+                if "file" in meta:
+                    f.write(f"- **Data source file:** {meta['file']}\n")
+                f.write("\n---\n")
+
+        return record
+    except Exception:
+        # Swallow logging errors; app behavior should not depend on logging
+        return None
+
 # Page config
 st.set_page_config(
-    page_title="WHINT API AI Assistant",
+    page_title="API AI Assistant",
     page_icon="🔍",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -908,7 +991,14 @@ export OPENAI_API_KEY="your_openai_key_here"
 
 def chat_page():
     """Display main chat interface"""
+    from pathlib import Path as _Path
     st.title("🔍 WHINT API AI Assistant")
+    # Ensure llm_manager has the latest methods after hot-reload
+    if 'llm_manager' in st.session_state:
+        manager = st.session_state.llm_manager
+        if not hasattr(manager, 'can_use_model'):
+            st.session_state.llm_manager = LLMProviderManager()
+            st.info("[DEBUG] LLMProviderManager refreshed to load latest capabilities.")
     
     # Sidebar with connection info
     with st.sidebar:
@@ -928,10 +1018,20 @@ def chat_page():
                 selected_model = st.session_state.selected_model
                 available_models = st.session_state.llm_manager.get_available_models(show_all=True)
                 model_info = available_models[selected_model]
-                provider = model_info.provider.value
-                key_env = model_info.api_key_env
-                key_present = bool(os.getenv(key_env)) or bool(creds.get(f"{provider.lower()}_key"))
-                st.text(f"{provider.capitalize()}: {'✓' if key_present else '✗'}")
+                st.markdown(f"**Model:** {model_info.name}")
+                st.markdown(f"**Provider:** {model_info.provider.value}")
+                st.markdown(f"**Context Length:** {model_info.context_length}")
+                # Show provider availability instead of only API key presence
+                can_use = st.session_state.llm_manager.can_use_model(selected_model)
+                if can_use:
+                    st.success("Model is available to use.")
+                else:
+                    # Keep legacy hint for cloud providers
+                    has_key = st.session_state.llm_manager.check_api_key_for_model(selected_model)
+                    if not has_key:
+                        st.warning(f"No API key found for {model_info.provider.value}. You may need to add it before using this model.")
+                    else:
+                        st.warning("Provider client is not initialized. Check configuration.")
             else:
                 st.text("No model selected")
             st.text(f"Storage: {storage_source}")
@@ -953,6 +1053,26 @@ def chat_page():
                 st.rerun()
         
         st.markdown("---")
+        
+        # Q&A History Viewer
+        st.markdown("### 📚 Q&A History")
+        qa_file = _Path("runs") / "qa_sessions.md"
+        if qa_file.exists():
+            if st.button("View Q&A Sessions"):
+                with open(qa_file, "r", encoding="utf-8") as f:
+                    qa_content = f.read()
+                st.markdown(qa_content)
+        else:
+            st.info("No Q&A sessions yet. Ask a question to start building history.")
+        
+        # Quick Stats
+        runs_file = _Path("runs") / "runs.jsonl"
+        if runs_file.exists():
+            with open(runs_file, "r", encoding="utf-8") as f:
+                lines = f.readlines()
+            st.info(f"Total Q&A sessions: {len(lines)}")
+        
+        st.markdown("---")
         # LLM Model Selection
         available_models = st.session_state.llm_manager.get_available_models(show_all=True)
         model_names = list(available_models.keys())
@@ -969,12 +1089,17 @@ def chat_page():
             st.markdown(f"**Model:** {model_info.name}")
             st.markdown(f"**Provider:** {model_info.provider.value}")
             st.markdown(f"**Context Length:** {model_info.context_length}")
-            # Show API key status
-            has_key = st.session_state.llm_manager.check_api_key_for_model(selected_model)
-            if has_key:
-                st.success("API key found for this model.")
+            # Show provider availability instead of only API key presence
+            can_use = st.session_state.llm_manager.can_use_model(selected_model)
+            if can_use:
+                st.success("Model is available to use.")
             else:
-                st.warning(f"No API key found for {model_info.provider.value}. You will need to add it before using this model.")
+                # Keep legacy hint for cloud providers
+                has_key = st.session_state.llm_manager.check_api_key_for_model(selected_model)
+                if not has_key:
+                    st.warning(f"No API key found for {model_info.provider.value}. You may need to add it before using this model.")
+                else:
+                    st.warning("Provider client is not initialized. Check configuration.")
         else:
             st.warning("No LLM models available. Please check your API keys.")
     
@@ -998,14 +1123,438 @@ def chat_page():
     
     if st.button("Ask AI Assistant", type="primary"):
         if user_question.strip():
-            # Check for API key before proceeding
+            # Reset show_all_items state for new questions
+            if 'show_all_items' in st.session_state:
+                del st.session_state.show_all_items
+                
+            # Check provider availability before proceeding (handles local Ollama)
             selected_model = st.session_state.selected_model
-            has_key = st.session_state.llm_manager.check_api_key_for_model(selected_model)
-            if not has_key:
-                st.error(f"No API key found for the selected model's provider. Please add the API key in your credentials to use this model.")
+            if not st.session_state.llm_manager.can_use_model(selected_model):
+                st.error("Selected model is not available. Check API keys or local Ollama service.")
                 return
             with st.spinner("Processing your question..."):
-                # Step 1: Create API query
+                # Phase 1: Assets-first gate
+                try:
+                    from pathlib import Path
+                    project_root = Path(__file__).resolve().parent
+                    assets_dir = project_root / "assets" / "attached_assets"
+                    
+                    # Prioritize flattened interfaces file
+                    flattened_file = assets_dir / "flattened_interfaces_20250820_112523.json"
+                    if flattened_file.exists():
+                        asset_files = [flattened_file]
+                        st.info("📦 Using flattened interfaces data (Phase 1)")
+                    else:
+                        # Fallback to all_data files
+                        asset_files = sorted(assets_dir.glob("all_data_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+                    if not asset_files:
+                        sample = assets_dir / "all_data_sample.json"
+                        if sample.exists():
+                            asset_files = [sample]
+                    if asset_files:
+                        st.info("📦 Using local assets to answer your question (Phase 1)")
+                        # Detect intent: list/extract all → Data Mode (more specific)
+                        data_mode = any(kw in user_question.lower() for kw in ["list all", "show all", "extract all", "export", "csv", "table"]) and "interfaces" in user_question.lower()
+                        if data_mode:
+                            # Collect full interfaces
+                            # Note: We're not using ijson here since we're loading the whole file
+                            file_path = asset_files[0]
+                            records = []
+                            # Load data based on file type
+                            import json as _json
+                            with open(file_path, "r", encoding="utf-8") as f:
+                                raw = _json.load(f)
+                            
+                            # Handle different file structures
+                            if isinstance(raw, list):
+                                # Flattened interfaces file - direct array
+                                records = raw
+                            elif isinstance(raw, dict) and "data" in raw:
+                                # All_data file - has data field
+                                records = raw["data"]
+                            else:
+                                # Fallback
+                                records = raw if isinstance(raw, list) else []
+                            # Render paginated table and downloads
+                            if isinstance(records, list) and records:
+                                st.success(f"Loaded {len(records)} total interfaces from assets: {file_path.name}")
+                                
+                                # Apply intelligent filtering based on user question
+                                filtered_records = records
+                                question_lower = user_question.lower()
+                                
+                                # Filter based on common keywords in the question
+                                if any(kw in question_lower for kw in ["sap", "sap "]):
+                                    filtered_records = [r for r in records if any(sap_term in str(r.get("interface_name", r.get("name", ""))).lower() or 
+                                                                                sap_term in str(r.get("flow_description", r.get("description", ""))).lower() or
+                                                                                sap_term in str(r.get("sender_name", "")).lower() or
+                                                                                sap_term in str(r.get("receiver_name", "")).lower() or
+                                                                                sap_term in str(r.get("flow_name", "")).lower()
+                                                                                for sap_term in ["sap", "erp", "hana"])]
+                                    st.info(f"🔍 Filtered for SAP-related interfaces: {len(filtered_records)} found")
+                                
+                                elif any(kw in question_lower for kw in ["mule", "mulesoft"]):
+                                    filtered_records = [r for r in records if any(mule_term in str(r.get("interface_name", r.get("name", ""))).lower() or 
+                                                                                mule_term in str(r.get("flow_description", r.get("description", ""))).lower() or
+                                                                                mule_term in str(r.get("type_label", r.get("type", ""))).lower() or
+                                                                                mule_term in str(r.get("flow_name", "")).lower()
+                                                                                for mule_term in ["mule", "mulesoft", "api"])]
+                                    st.info(f"🔍 Filtered for MuleSoft-related interfaces: {len(filtered_records)} found")
+                                
+                                elif any(kw in question_lower for kw in ["active", "running", "enabled"]):
+                                    # Check flow_properties for status in flattened format
+                                    filtered_records = [r for r in records if (
+                                        str(r.get("status", "")).lower() in ["active", "running", "enabled", "true"] or
+                                        (isinstance(r.get("flow_properties"), dict) and 
+                                         str(r.get("flow_properties", {}).get("status", "")).lower() in ["active", "running", "enabled", "true"])
+                                    )]
+                                    st.info(f"🔍 Filtered for active interfaces: {len(filtered_records)} found")
+                                
+                                elif any(kw in question_lower for kw in ["inactive", "stopped", "disabled"]):
+                                    # Check flow_properties for status in flattened format
+                                    filtered_records = [r for r in records if (
+                                        str(r.get("status", "")).lower() in ["inactive", "stopped", "disabled", "false"] or
+                                        (isinstance(r.get("flow_properties"), dict) and 
+                                         str(r.get("flow_properties", {}).get("status", "")).lower() in ["inactive", "stopped", "disabled", "false"])
+                                    )]
+                                    st.info(f"🔍 Filtered for inactive interfaces: {len(filtered_records)} found")
+                                
+                                # If user explicitly asks for all items, show them all
+                                elif any(kw in question_lower for kw in ["all interfaces", "every interface", "complete list", "list all", "show all"]):
+                                    filtered_records = records
+                                    st.info(f"📋 Showing ALL {len(filtered_records)} interfaces (no pagination)")
+                                # If no specific filters applied, just keep the full filtered set and rely on pagination to manage display size
+                                else:
+                                    filtered_records = records
+                                
+                                # Basic subset of columns if present - handle both file formats
+                                def pick_fields(rec):
+                                    # Map fields for flattened interfaces format
+                                    if "interface_id" in rec:
+                                        # Flattened interfaces format
+                                        return {
+                                            "id": rec.get("interface_id"),
+                                            "name": rec.get("interface_name"),
+                                            "type": rec.get("type_label") or rec.get("type"),
+                                            "sender_name": rec.get("sender_name"),
+                                            "receiver_name": rec.get("receiver_name"),
+                                            "description": rec.get("flow_description"),
+                                            "flow_name": rec.get("flow_name"),
+                                            "data_source": rec.get("data_source_name")
+                                        }
+                                    else:
+                                        # All_data format (legacy)
+                                        keys = ["id", "name", "type", "sender_name", "receiver_name", "description"]
+                                        return {k: rec.get(k) for k in keys if k in rec}
+                                table_rows = [pick_fields(r) for r in filtered_records]
+                                df = pd.DataFrame(table_rows)
+                                # Add search/filter functionality
+                                col1, col2 = st.columns([3, 1])
+                                with col1:
+                                    search_term = st.text_input("🔍 Search/filter interfaces:", placeholder="Enter keywords to filter results...", key="search_filter")
+                                with col2:
+                                    if st.button("Clear Filter", key="clear_filter"):
+                                        st.session_state.search_filter = ""
+                                        st.rerun()
+                                
+                                if search_term:
+                                    # Filter dataframe based on search term
+                                    mask = df.astype(str).apply(lambda x: x.str.contains(search_term, case=False, na=False)).any(axis=1)
+                                    df = df[mask]
+                                    st.info(f"🔍 Filtered to {len(df)} interfaces matching '{search_term}'")
+                                
+                                # Restore preserved states if they exist
+                                if hasattr(st.session_state, 'preserve_summary'):
+                                    st.session_state.show_summary = st.session_state.preserve_summary
+                                    delattr(st.session_state, 'preserve_summary')
+                                    
+                                if hasattr(st.session_state, 'preserve_show_all'):
+                                    st.session_state.show_all_items = st.session_state.preserve_show_all
+                                    delattr(st.session_state, 'preserve_show_all')
+                                
+                                # Check if user wants to see all items
+                                show_all_items = (
+                                    any(kw in user_question.lower() for kw in ["all interfaces", "every interface", "complete list", "list all", "show all"]) or
+                                    st.session_state.get('show_all_items', False)
+                                )
+                                
+                                # Pagination with session state persistence
+                                # Initialize session state for pagination if not exists
+                                if 'pagination_page_size' not in st.session_state:
+                                    st.session_state.pagination_page_size = 100
+                                if 'pagination_page' not in st.session_state:
+                                    st.session_state.pagination_page = 1
+                                
+                                # Page size selector with improved state handling
+                                if 'page_size_changed' not in st.session_state:
+                                    st.session_state.page_size_changed = False
+                                    
+                                page_size_options = [50, 100, 200, 500]
+                                default_index = 1  # Default to 100
+                                
+                                if st.session_state.pagination_page_size in page_size_options:
+                                    default_index = page_size_options.index(st.session_state.pagination_page_size)
+                                
+                                page_size = st.selectbox(
+                                    "Page size", 
+                                    page_size_options,
+                                    index=default_index,
+                                    key="page_size_selector"
+                                )
+                                
+                                # Update session state if page size changed
+                                if page_size != st.session_state.pagination_page_size:
+                                    # Store current states before changing page size
+                                    if 'show_summary' in st.session_state:
+                                        st.session_state.preserve_summary = st.session_state.show_summary
+                                    if 'show_all_items' in st.session_state:
+                                        st.session_state.preserve_show_all = st.session_state.show_all_items
+                                        
+                                    st.session_state.pagination_page_size = page_size
+                                    st.session_state.pagination_page = 1  # Reset to first page when changing page size
+                                    st.session_state.page_size_changed = True
+                                    st.rerun()
+                                
+                                total = len(df)
+                                max_pages = max((total - 1) // page_size + 1, 1)
+                                
+                                # Ensure current page is within valid range
+                                if st.session_state.pagination_page > max_pages:
+                                    st.session_state.pagination_page = 1
+                                
+                                # Page number input
+                                page = st.number_input(
+                                    "Page", 
+                                    min_value=1, 
+                                    max_value=max_pages, 
+                                    value=st.session_state.pagination_page,
+                                    key="page_number_input"
+                                )
+                                
+                                # Update session state with current page
+                                st.session_state.pagination_page = page
+                                
+                                start = (page - 1) * page_size
+                                end = min(start + page_size, total)
+                                
+                                # Display pagination info
+                                st.info(f"Showing {start + 1}-{end} of {total} interfaces (Page {page} of {max_pages})")
+                                
+                                # Navigation buttons with unique keys
+                                col1, col2, col3, col4 = st.columns([1, 1, 1, 2])
+                                with col1:
+                                    if st.button("⏮️ First", disabled=page==1, key="btn_first"):
+                                        st.session_state.pagination_page = 1
+                                        # Preserve other states
+                                        if 'show_summary' in st.session_state:
+                                            st.session_state.preserve_summary = st.session_state.show_summary
+                                        if 'show_all_items' in st.session_state:
+                                            st.session_state.preserve_show_all = st.session_state.show_all_items
+                                        st.rerun()
+                                with col2:
+                                    if st.button("◀️ Previous", disabled=page==1, key="btn_prev"):
+                                        st.session_state.pagination_page = page - 1
+                                        # Preserve other states
+                                        if 'show_summary' in st.session_state:
+                                            st.session_state.preserve_summary = st.session_state.show_summary
+                                        if 'show_all_items' in st.session_state:
+                                            st.session_state.preserve_show_all = st.session_state.show_all_items
+                                        st.rerun()
+                                with col3:
+                                    if st.button("Next ▶️", disabled=page==max_pages, key="btn_next"):
+                                        st.session_state.pagination_page = page + 1
+                                        # Preserve other states
+                                        if 'show_summary' in st.session_state:
+                                            st.session_state.preserve_summary = st.session_state.show_summary
+                                        if 'show_all_items' in st.session_state:
+                                            st.session_state.preserve_show_all = st.session_state.show_all_items
+                                        st.rerun()
+                                with col4:
+                                    if st.button("⏭️ Last", disabled=page==max_pages, key="btn_last"):
+                                        st.session_state.pagination_page = max_pages
+                                        # Preserve other states
+                                        if 'show_summary' in st.session_state:
+                                            st.session_state.preserve_summary = st.session_state.show_summary
+                                        if 'show_all_items' in st.session_state:
+                                            st.session_state.preserve_show_all = st.session_state.show_all_items
+                                        st.rerun()
+                                
+                                # Display all items if requested, otherwise use pagination
+                                if show_all_items:
+                                    st.dataframe(df, use_container_width=True)
+                                    st.info(f"📊 Displaying ALL {len(df)} interfaces")
+                                    
+                                    # Add "Return to Pagination" button
+                                    if st.button("📊 Return to Pagination View", key="return_to_pagination"):
+                                        # Save other states before changing
+                                        if 'show_summary' in st.session_state:
+                                            st.session_state.preserve_summary = st.session_state.show_summary
+                                        st.session_state.show_all_items = False
+                                        st.rerun()
+                                else:
+                                    st.dataframe(df.iloc[start:end], use_container_width=True)
+                                    
+                                    # Add "Show All" button for convenience
+                                    if st.button("📋 Show All Items", key="show_all_button"):
+                                        # Save other states before changing
+                                        if 'show_summary' in st.session_state:
+                                            st.session_state.preserve_summary = st.session_state.show_summary
+                                        st.session_state.show_all_items = True
+                                        st.rerun()
+                                # Downloads
+                                csv_buf = io.StringIO()
+                                df.to_csv(csv_buf, index=False)
+                                st.download_button("Download CSV", data=csv_buf.getvalue(), file_name="interfaces.csv", mime="text/csv")
+                                st.download_button("Download JSON", data=pd.Series(records).to_json(orient='values'), file_name="interfaces.json", mime="application/json")
+                                # Optional small summary
+                                if 'show_summary' not in st.session_state:
+                                    st.session_state.show_summary = False
+                                    
+                                summary_checkbox = st.checkbox("Summarize results", value=st.session_state.show_summary, key="summary_checkbox")
+                                
+                                if summary_checkbox != st.session_state.show_summary:
+                                    st.session_state.show_summary = summary_checkbox
+                                    st.rerun()
+                                    
+                                if st.session_state.show_summary:
+                                    prompt_templates = [f"Summarize {len(records)} interfaces: counts by type, top senders/receivers, and notable patterns."]
+                                    # Create a compact synthetic summary dataset
+                                    compact = {
+                                        "total": len(records),
+                                        "by_type": pd.Series([r.get("type") for r in records]).value_counts().to_dict(),
+                                        "senders": pd.Series([r.get("sender_name") for r in records]).value_counts().head(10).to_dict(),
+                                        "receivers": pd.Series([r.get("receiver_name") for r in records]).value_counts().head(10).to_dict(),
+                                    }
+                                    import json as _json
+                                    summaries = {prompt_templates[0]: _json.dumps(compact, indent=2)}
+                                    # Write a temp summaries file
+                                    from pathlib import Path as _Path
+                                    _Path("knowledge_summaries").mkdir(exist_ok=True)
+                                    sum_file = _Path("knowledge_summaries") / "db_lookup_temp.json"
+                                    with open(sum_file, "w", encoding="utf-8") as f:
+                                        _json.dump(summaries, f, indent=2)
+                                    llm_manager = st.session_state.llm_manager
+                                    answer, _ = llm_synthesis_run(
+                                        query=None,
+                                        data=None,
+                                        prompt_templates=prompt_templates,
+                                        summaries_file=str(sum_file),
+                                        llm_model=selected_model,
+                                        llm_manager=llm_manager
+                                    )
+                                    st.markdown("### Summary (from assets)")
+                                    st.markdown(answer)
+                                # Add data validation section
+                                with st.expander("🔍 Data Validation & Accuracy Check", expanded=False):
+                                    st.markdown("### Data Source Information")
+                                    st.info(f"**Source File:** {file_path.name}")
+                                    st.info(f"**Total Records:** {len(records)}")
+                                    st.info(f"**Filtered Records:** {len(filtered_records)}")
+                                    
+                                    # Show sample of actual data for verification
+                                    st.markdown("### Sample Data (First 3 Records)")
+                                    st.info(f"⚠️ Note: This only shows 3 sample records for validation. The LLM analysis uses ALL {len(filtered_records)} records.")
+                                    sample_df = pd.DataFrame([pick_fields(r) for r in filtered_records[:3]])
+                                    st.dataframe(sample_df, use_container_width=True)
+                                    
+                                    # Add option to view more records
+                                    if len(filtered_records) > 3:
+                                        if st.button("Show 10 More Sample Records", key="show_more_samples"):
+                                            extended_sample_df = pd.DataFrame([pick_fields(r) for r in filtered_records[:13]])
+                                            st.dataframe(extended_sample_df, use_container_width=True)
+                                    
+                                    # Show data distribution
+                                    st.markdown("### Data Distribution")
+                                    if filtered_records:
+                                        # Count by sender
+                                        sender_counts = {}
+                                        for r in filtered_records:
+                                            sender = r.get("sender_name", "Unknown")
+                                            sender_counts[sender] = sender_counts.get(sender, 0) + 1
+                                        
+                                        # Count by receiver  
+                                        receiver_counts = {}
+                                        for r in filtered_records:
+                                            receiver = r.get("receiver_name", "Unknown")
+                                            receiver_counts[receiver] = receiver_counts.get(receiver, 0) + 1
+                                        
+                                        col1, col2 = st.columns(2)
+                                        with col1:
+                                            st.markdown("**Top Senders:**")
+                                            for sender, count in sorted(sender_counts.items(), key=lambda x: x[1], reverse=True)[:5]:
+                                                st.text(f"  {sender}: {count}")
+                                        
+                                        with col2:
+                                            st.markdown("**Top Receivers:**")
+                                            for receiver, count in sorted(receiver_counts.items(), key=lambda x: x[1], reverse=True)[:5]:
+                                                st.text(f"  {receiver}: {count}")
+                                    
+                                    # Add accuracy verification tips
+                                    st.markdown("### Accuracy Verification Tips")
+                                    st.markdown("""
+                                    1. **Check the sample data** above to verify the filtering is correct
+                                    2. **Compare sender/receiver counts** with your expectations
+                                    3. **Verify the source file** matches your data
+                                    4. **Check the filter applied** matches your question intent
+                                    5. **Review the total vs filtered counts** for reasonableness
+                                    """)
+                                
+                                # Record chat and short-circuit
+                                st.session_state.chat_history.append({
+                                    'question': user_question,
+                                    'answer': f"Displayed {len(records)} interfaces from assets.",
+                                    'query': {"source": "assets", "file": str(file_path.name)},
+                                    'response': None,
+                                    'cached': False
+                                })
+                                _save_run_to_disk(
+                                    question_text=user_question,
+                                    answer_text=f"Displayed {len(records)} interfaces from assets (filtered to {len(filtered_records)}).",
+                                    meta={
+                                        "source": "assets", 
+                                        "file": str(file_path.name), 
+                                        "total": len(records), 
+                                        "filtered": len(filtered_records),
+                                        "filter_type": "question_based_filtering"
+                                    },
+                                    model_name=st.session_state.get('selected_model')
+                                )
+                                return
+                        # Narrative mode (existing Phase 1 behavior)
+                        import json as _json
+                        with open(asset_files[0], "r", encoding="utf-8") as f:
+                            raw = _json.load(f)
+                        records = raw.get("data", raw) if isinstance(raw, dict) else raw
+                        prompt_templates = [user_question]
+                        summaries, meta = db_lookup_run(query=user_question, data=records, prompt_templates=prompt_templates)
+                        llm_manager = st.session_state.llm_manager
+                        answer, synth_meta = llm_synthesis_run(
+                            query=None,
+                            data=None,
+                            prompt_templates=prompt_templates,
+                            summaries_file=meta.get("summary_file"),
+                            llm_model=selected_model,
+                            llm_manager=llm_manager
+                        )
+                        st.markdown("### Answer (from assets)")
+                        st.markdown(answer)
+                        _save_run_to_disk(
+                            question_text=user_question,
+                            answer_text=answer,
+                            meta={"source": "assets", "file": str(asset_files[0].name)},
+                            model_name=st.session_state.get('selected_model')
+                        )
+                        st.session_state.chat_history.append({
+                            'question': user_question,
+                            'answer': answer,
+                            'query': {"source": "assets", "file": str(asset_files[0].name)},
+                            'response': None,
+                            'cached': False
+                        })
+                        return
+                except Exception as asset_err:
+                    st.warning(f"Assets-based processing skipped due to: {str(asset_err)}")
+                # Step 1: Create API query (fallback to live API)
                 st.info("🔍 Analyzing your question and creating API query...")
                 api_query = create_api_query(user_question, st.session_state.selected_model)
                 
@@ -1025,6 +1574,36 @@ def chat_page():
                         # Display results
                         st.markdown("### Answer")
                         st.markdown(analysis)
+                        
+                        # Add data validation for cached responses
+                        with st.expander("🔍 Data Validation & Accuracy Check", expanded=False):
+                            st.markdown("### Cache Information")
+                            st.info("**Source:** Cached response from previous query")
+                            st.info(f"**Cache timestamp:** {cache.get('timestamp', 'N/A')}")
+                            
+                            # Show cache metadata
+                            if 'raw_response_summary' in cache:
+                                st.markdown("### Cached Response Summary")
+                                st.json(cache['raw_response_summary'])
+                            
+                            st.markdown("### Accuracy Verification Tips")
+                            st.markdown("""
+                            1. **Check if the cached response is still relevant** to your current question
+                            2. **Verify the response matches** your expected data
+                            3. **Consider re-running the query** if data might have changed
+                            4. **Review the original query** that generated this cache
+                            """)
+                        
+                        _save_run_to_disk(
+                            question_text=user_question,
+                            answer_text=analysis,
+                            meta={
+                                "source": "cache", 
+                                "raw_response_summary": cache.get('raw_response_summary', {}),
+                                "cache_timestamp": cache.get('timestamp', 'N/A')
+                            },
+                            model_name=st.session_state.get('selected_model')
+                        )
                         # Add to chat history
                         st.session_state.chat_history.append({
                             'question': user_question,
@@ -1053,6 +1632,53 @@ def chat_page():
                         # Display results
                         st.markdown("### Answer")
                         st.markdown(analysis)
+                        
+                        # Add data validation for live API responses
+                        with st.expander("🔍 Data Validation & Accuracy Check", expanded=False):
+                            st.markdown("### API Response Information")
+                            st.info(f"**Endpoint:** {api_endpoint}")
+                            st.info(f"**Response items:** {len(api_response.get('data', [])) if isinstance(api_response, dict) else 'N/A'}")
+                            
+                            # Show sample of API response data
+                            if isinstance(api_response, dict) and 'data' in api_response and api_response['data']:
+                                st.markdown("### Sample API Response Data")
+                                sample_data = api_response['data'][:3]  # First 3 items
+                                st.json(sample_data)
+                                
+                                # Show data distribution if available
+                                if len(api_response['data']) > 0:
+                                    st.markdown("### Data Distribution")
+                                    # Count by type if available
+                                    type_counts = {}
+                                    for item in api_response['data']:
+                                        item_type = item.get('type', 'Unknown')
+                                        type_counts[item_type] = type_counts.get(item_type, 0) + 1
+                                    
+                                    if type_counts:
+                                        st.markdown("**By Type:**")
+                                        for item_type, count in sorted(type_counts.items(), key=lambda x: x[1], reverse=True)[:5]:
+                                            st.text(f"  {item_type}: {count}")
+                            
+                            st.markdown("### Accuracy Verification Tips")
+                            st.markdown("""
+                            1. **Check the API endpoint** matches your expected data source
+                            2. **Verify the response items count** is reasonable
+                            3. **Review the sample data** to ensure it matches your question
+                            4. **Check the data distribution** for expected patterns
+                            5. **Compare with your knowledge** of the system
+                            """)
+                        
+                        _save_run_to_disk(
+                            question_text=user_question,
+                            answer_text=analysis,
+                            meta={
+                                "source": "live_api", 
+                                "endpoint": api_endpoint, 
+                                "raw_items": len(api_response.get('data', [])) if isinstance(api_response, dict) else None,
+                                "response_keys": list(api_response.keys()) if isinstance(api_response, dict) else None
+                            },
+                            model_name=st.session_state.get('selected_model')
+                        )
                         # Add to chat history
                         st.session_state.chat_history.append({
                             'question': user_question,

@@ -43,14 +43,7 @@ try:
 except ImportError:
     pass
 
-# Ollama imports
-OLLAMA_AVAILABLE = False
-try:
-    # Test if Ollama is running
-    response = requests.get("http://localhost:11434/api/tags", timeout=2)
-    OLLAMA_AVAILABLE = response.status_code == 200
-except:
-    OLLAMA_AVAILABLE = False
+# Ollama detection is performed dynamically (see _is_ollama_available)
 
 
 class LLMProvider(Enum):
@@ -314,34 +307,101 @@ class LLMProviderManager:
             )
             print(f"[DEBUG] OpenRouter client initialized")
         
-        # Ollama (Local)
-        if OLLAMA_AVAILABLE:
-            self.clients[LLMProvider.OLLAMA] = {
-                "base_url": os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-            }
-            print(f"[DEBUG] Ollama client initialized")
+        # Ollama (Local) - probe dynamically
+        if self._is_ollama_available():
+            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+            self.clients[LLMProvider.OLLAMA] = {"base_url": base_url}
+            print(f"[DEBUG] Ollama client initialized at {base_url}")
     
     def get_available_models(self, show_all: bool = True) -> Dict[str, ModelConfig]:
         """
-        Return all models if show_all is True, otherwise only those with available API keys.
+        Return all models if show_all is True, otherwise only those with available providers.
+        For cloud providers, this typically means API keys are set; for Ollama, it means the local
+        server is reachable.
         """
+        available = {}
+        
+        # For Ollama, fetch actual installed models dynamically
+        if self._is_ollama_available():
+            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+            if LLMProvider.OLLAMA not in self.clients:
+                self.clients[LLMProvider.OLLAMA] = {"base_url": base_url}
+            
+            try:
+                response = requests.get(f"{base_url}/api/tags", timeout=5)
+                if response.status_code == 200:
+                    data = response.json()
+                    for model in data.get("models", []):
+                        model_name = model.get("name", "")
+                        if model_name:
+                            # Create dynamic model config for each installed model
+                            available[model_name] = ModelConfig(
+                                name=model_name,
+                                provider=LLMProvider.OLLAMA,
+                                context_length=128000,  # Default high context
+                                cost_per_1k_tokens=0.0,  # Free - local model
+                                supports_json=True,
+                                supports_images=False,
+                                api_key_env="OLLAMA_BASE_URL",
+                                description=f"🤖 {model_name} - Local Ollama model"
+                            )
+            except Exception as e:
+                print(f"[WARNING] Failed to fetch Ollama models: {e}")
+        
         if show_all:
-            return self.models
-        else:
-            available = {}
+            # Show all non-Ollama models, but mark availability
             for name, config in self.models.items():
-                if os.getenv(config.api_key_env):
+                if config.provider != LLMProvider.OLLAMA:  # Skip hardcoded Ollama models
                     available[name] = config
-            return available
+        else:
+            # Only show models with available providers (non-Ollama)
+            for name, config in self.models.items():
+                if config.provider != LLMProvider.OLLAMA:  # Skip hardcoded Ollama models
+                    # If provider client is initialized, we consider the model available
+                    if config.provider in self.clients:
+                        available[name] = config
+                    # Back-compat: if client init hasn't run yet, fall back to env check
+                    elif config.api_key_env and os.getenv(config.api_key_env):
+                        available[name] = config
+        
+        return available
 
     def check_api_key_for_model(self, model_name: str) -> bool:
         """
-        Check if the required API key for the given model is set.
+        Backward-compatible API key presence check. Returns True for local providers (e.g., Ollama)
+        that do not require API keys when they are available.
         """
         config = self.models.get(model_name)
         if not config:
             return False
+        if config.provider == LLMProvider.OLLAMA:
+            return self._is_ollama_available()
+        # Treat empty api_key_env as no key required
+        if not config.api_key_env:
+            return True
         return bool(os.getenv(config.api_key_env))
+
+    def can_use_model(self, model_name: str) -> bool:
+        """Return True if the provider/client is available for this model."""
+        # For Ollama models, check if they exist in available models (which are fetched dynamically)
+        if self._is_ollama_available():
+            available_models = self.get_available_models(show_all=False)
+            if model_name in available_models:
+                return True
+        
+        # For other models, check the hardcoded config
+        config = self.models.get(model_name)
+        if not config:
+            return False
+        if config.provider == LLMProvider.OLLAMA:
+            # Register client on-demand if reachable
+            if self._is_ollama_available():
+                if LLMProvider.OLLAMA not in self.clients:
+                    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+                    self.clients[LLMProvider.OLLAMA] = {"base_url": base_url}
+                return True
+            return False
+        return config.provider in self.clients
     
     def get_high_context_models(self, min_context: int = 200000) -> Dict[str, ModelConfig]:
         """Get models with high context length"""
@@ -392,14 +452,28 @@ class LLMProviderManager:
     def generate_response(self, model_name: str, system_prompt: str, user_prompt: str, 
                          temperature: float = 0.1, max_tokens: Optional[int] = None) -> str:
         """Generate response using specified model"""
-        if model_name not in self.models:
-            raise ValueError(f"Model {model_name} not found")
+        # For Ollama models, get config from available models (which are fetched dynamically)
+        if self._is_ollama_available():
+            available_models = self.get_available_models(show_all=False)
+            if model_name in available_models:
+                config = available_models[model_name]
+            else:
+                # Fall back to hardcoded models
+                if model_name not in self.models:
+                    raise ValueError(f"Model {model_name} not found")
+                config = self.models[model_name]
+        else:
+            if model_name not in self.models:
+                raise ValueError(f"Model {model_name} not found")
+            config = self.models[model_name]
         
-        config = self.models[model_name]
-        
+        # Ensure Ollama client is available on-demand
+        if config.provider == LLMProvider.OLLAMA and LLMProvider.OLLAMA not in self.clients:
+            if self._is_ollama_available():
+                base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+                self.clients[LLMProvider.OLLAMA] = {"base_url": base_url}
         if config.provider not in self.clients:
             raise ValueError(f"Provider {config.provider.value} not available (missing API key)")
-        
         client = self.clients[config.provider]
         
         try:
@@ -487,6 +561,15 @@ class LLMProviderManager:
                 raise Exception(f"Model {model_name} not found or unavailable.")
             else:
                 raise Exception(f"Error generating response with {model_name}: {error_msg}")
+
+    def _is_ollama_available(self) -> bool:
+        """Probe Ollama server availability dynamically."""
+        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        try:
+            resp = requests.get(f"{base_url}/api/tags", timeout=2)
+            return resp.status_code == 200
+        except Exception:
+            return False
     
     def get_alternative_models(self, failed_model: str) -> List[str]:
         """Get alternative models when one fails"""
