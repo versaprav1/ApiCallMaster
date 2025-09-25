@@ -4,6 +4,7 @@ from typing import Dict, List, Any, Optional
 from openai import OpenAI
 from query_builder import QueryBuilder
 from inventory_types import INVENTORY_TYPES
+from prompt_builder import build_system_prompt_translation
 
 class NLPProcessor:
     """Natural Language Processing for WHINT API queries"""
@@ -57,30 +58,7 @@ class NLPProcessor:
     def _llm_based_translation(self, natural_query: str) -> Optional[Dict[str, Any]]:
         """Use LLM to translate natural language to API query"""
         
-        system_prompt = """You are an expert at translating natural language queries into WHINT Integration Cockpit API queries.
-
-Available entities: inventory, task, datasource, dataFlow, system, logEntry
-Available operators: eq, like, ne, gt, lt, gte, lte
-Available inventory types: """ + ', '.join([f"{k}: {v}" for k, v in INVENTORY_TYPES.items()]) + """
-
-Query structure follows WHINT API documentation:
-- Read operations: {"query": {"entity": "...", "fields": [...], "where": [...], "with": [...], "limit": 5000, "offset": 0}}
-- Write operations: {"upsert": {"entity": [{"field": "value", ...}]}}
-- Where conditions: {"option": 0} for AND, {"option": 1} for OR
-- Field filters: {"field": {"name": "fieldname", "operator": "value"}}
-- Entity filters: {"entity": {"name": "entityname", "predicates": [...]}}
-
-Real WHINT API examples:
-1. Basic inventory with relationships:
-{"query": {"entity": "inventory", "fields": ["name", "description"], "with": [{"entity": "sender", "fields": ["name"]}, {"entity": "receiver", "fields": ["name"]}, {"entity": "properties", "fields": ["type_id", "value"], "with": [{"entity": "type", "fields": ["name", "kind"]}]}, {"entity": "metadata", "fields": ["name", "value"]}, {"entity": "tags", "fields": ["value", "tag_id"], "with": [{"entity": "tag", "fields": ["name"]}]}], "limit": 5000, "offset": 0}}
-
-2. Search by name:
-{"query": {"entity": "inventory", "fields": ["name", "sender_name", "receiver_name", "description", "type"], "where": [{"option": 1, "conditions": [{"field": {"name": "name", "like": "Connect"}}]}], "limit": 300, "offset": 0}}
-
-3. Failed tasks:
-{"query": {"entity": "task", "fields": [], "with": [{"entity": "runs", "where": [{"option": 1, "conditions": [{"field": {"name": "successful", "eq": "false"}}]}]}]}}
-
-Respond only with valid JSON query structure."""
+        system_prompt = build_system_prompt_translation(include_examples=True, sample_interface_count=8)
         
         try:
             # the newest OpenAI model is "gpt-4o" which was released May 13, 2024.

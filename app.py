@@ -1,4 +1,11 @@
 import streamlit as st
+# Ensure page config is the first Streamlit command
+st.set_page_config(
+    page_title="WHINT API AI Assistant",
+    page_icon="🔍",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
 import os
 import requests
 import json
@@ -11,14 +18,18 @@ from src.knowledge_store import KnowledgeStore
 from src.llm_providers import LLMProviderManager
 from dotenv import load_dotenv
 import re
+from src.prompt_builder import build_system_prompt_translation, build_system_prompt_synthesis
+from local_executor.loader import iter_records
+from local_executor.router import select_collection
+from local_executor.executor import execute_query
+from local_executor.adapters import to_api_response
+"""Watcher configuration to prevent FileNotFoundError on __pycache__ (Streamlit watchdog race).
+Switch to polling-based file watcher, which is more stable on Windows and avoids races
+when temporary .pyc files are created/removed during edits.
+"""
+os.environ.setdefault("STREAMLIT_SERVER_FILE_WATCHER_TYPE", "poll")
+
 load_dotenv()
-# Page config
-st.set_page_config(
-    page_title="WHINT API AI Assistant",
-    page_icon="🔍",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
 
 def load_credentials_from_sources():
     """Load credentials from multiple sources in priority order"""
@@ -215,231 +226,11 @@ def create_api_query(user_question: str, selected_model: Optional[str] = None) -
         else:
             model_name = selected_model
         
-        system_prompt = """You are an expert at creating WHINT Integration Cockpit API queries. 
-
-        CRITICAL: Always create TARGETED queries with type filtering for better performance and correct endpoint routing.
-
-        INVENTORY TYPES (ID: Name):
-        SAP Types: 14(SAP_ODATA), 15(SAP_SOAP), 16(SAP_EVENTMESH), 17(SAP_IDOC), 18(SAP_IS_APIM), 19(SAP_IS_CI), 20(SAP_PO)
-        MULE Types: 0(MULE_API), 1(MULE_APP)
-        AZURE Types: 3(AZURE_APIM), 4(AZURE_EVENTGRID), 5(AZURE_LA_CON), 6(AZURE_LA_STD), 7(AZURE_SB_QUEUE), 8(AZURE_SB_TOPIC)
-        OTHER Types: 2(APIM), 9(BACKEND), 10(BROKER), 11(ESB), 12(OTHER), 13(PLANNED), 21(EAM)
-
-        IMPORTANT QUERY RULES:
-        1. ALWAYS add type filtering when user mentions specific technologies (SAP, MULE, AZURE, APIM)
-        2. Use "in" operator with arrays for multiple types: "in": ["14", "15", "16", "17", "18", "19", "20"]
-        3. Use "eq" operator for single type: "eq": "14"
-        4. This enables correct endpoint routing (/sap, /mule, /azure, /apim endpoints)
-        5. For mixed/general queries, use default /interfaces endpoint
-        6. Always include relevant fields: name, sender_name, receiver_name, description, type
-
-        QUERY EXAMPLES:
-
-        For "Show me SAP interfaces":
-        {
-          "query": {
-            "entity": "inventory",
-            "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-            "where": [{
-              "option": 1,
-              "conditions": [
-                {
-                  "field": {
-                    "name": "type",
-                    "in": ["14", "15", "16", "17", "18", "19", "20"]
-                  }
-                }
-              ]
-            }],
-            "limit": 300
-          }
-        }
-
-        For "Find MULE applications":
-        {
-          "query": {
-            "entity": "inventory", 
-            "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-            "where": [{
-              "option": 1,
-              "conditions": [
-                {
-                  "field": {
-                    "name": "type",
-                    "in": ["0", "1"]
-                  }
-                }
-              ]
-            }],
-            "limit": 300
-          }
-        }
-
-        For "Show me Azure interfaces":
-        {
-          "query": {
-            "entity": "inventory",
-            "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-            "where": [{
-              "option": 1,
-              "conditions": [
-                {
-                  "field": {
-                    "name": "type",
-                    "in": ["3", "4", "5", "6", "7", "8"]
-                  }
-                }
-              ]
-            }],
-            "limit": 300
-          }
-        }
-
-        For "Find APIM interfaces":
-        {
-          "query": {
-            "entity": "inventory",
-            "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-            "where": [{
-              "option": 1,
-              "conditions": [
-                {
-                  "field": {
-                    "name": "type",
-                    "eq": "2"
-                  }
-                }
-              ]
-            }],
-            "limit": 300
-          }
-        }
-
-        2. Search by name containing text:
-        {
-          "query": {
-            "entity": "inventory",
-            "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-            "where": [{
-              "option": 1,
-              "conditions": [
-                {
-                  "field": {
-                    "name": "name",
-                    "like": "Connect"
-                  }
-                }
-              ]
-            }],
-            "limit": 300,
-            "offset": 0
-          }
-        }
-
-        3. Get inventory with additional data (properties, metadata, tags):
-        {
-          "query": {
-            "entity": "inventory",
-            "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-            "with": [
-              {
-                "entity": "metadata",
-                "fields": ["name", "value"]
-              },
-              {
-                "entity": "properties",
-                "fields": ["type_id", "value"]
-              },
-              {
-                "entity": "tags"
-              }
-            ]
-          }
-        }
-
-        4. Complex entity filtering (sender/receiver by datasource):
-        {
-          "query": {
-            "entity": "inventory",
-            "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-            "where": [{
-              "conditions": [
-                {
-                  "entity": {
-                    "name": "sender",
-                    "predicates": [{
-                      "conditions": [{
-                        "field": {
-                          "name": "data_source_id",
-                          "like": "specific_id"
-                        }
-                      }]
-                    }]
-                  }
-                }
-              ]
-            }]
-          }
-        }
-
-        5. Get all log entries:
-        {
-          "query": {
-            "entity": "logEntry"
-          }
-        }
-
-        6. Get tasks with failed runs:
-        {
-          "query": {
-            "entity": "task",
-            "fields": [],
-            "with": [
-              {
-                "entity": "runs",
-                "where": [{
-                  "option": 1,
-                  "conditions": [
-                    {
-                      "field": {
-                        "name": "successful",
-                        "eq": "false"
-                      }
-                    }
-                  ]
-                }]
-              }
-            ]
-          }
-        }
-
-        IMPORTANT RULES:
-        - Always use "query" as the root key
-        - Use "fields" not "select" 
-        - Use "where" with "conditions" and "field" objects for filtering
-        - Use "with" for including related entities
-        - Field operators: "eq", "like", "ne", "gt", "lt", "gte", "lte"
-        - For type filtering, use the numeric ID (e.g., 14 for SAP_ODATA)
-        - Be specific - don't fetch all data if user asks for specific types
-
-        QUERY GENERATION GUIDELINES:
-        - If user asks about SAP: Use SAP types [14,15,16,17,18,19,20] → routes to /sap endpoint
-        - If user asks about MULE: Use MULE types [0,1] → routes to /mule endpoint  
-        - If user asks about AZURE: Use AZURE types [3,4,5,6,7,8] → routes to /azure endpoint
-        - If user asks about APIM: Use APIM type [2] → routes to /apim endpoint
-        - If user asks about BACKEND/OTHER: Use types [9,10,11,12,13,21] → default /interfaces endpoint
-        - If user asks about mixed/general: No type filter → routes to /interfaces endpoint
-        - Always use proper field names and WHINT API structure
-        
-        USER REQUEST: "{user_question}"
-        
-        Create a targeted JSON query following WHINT API structure. Include type filtering when appropriate.
-        Return ONLY the JSON query, no explanations.
-
-        Respond with ONLY the JSON query, no explanations."""
+        # Use centralized prompt builder
+        system_prompt = build_system_prompt_translation(include_examples=True, sample_interface_count=8)
         
         response_text = llm_manager.generate_response(
-            selected_model,
+            model_name,
             system_prompt,
             user_question,
             temperature=0.1,
@@ -449,10 +240,46 @@ def create_api_query(user_question: str, selected_model: Optional[str] = None) -
             result = parse_llm_response(response_text)
             if isinstance(result, dict) and not result.get("error"):
                 return result
-            else:
-                st.error(f"Failed to parse LLM response as JSON. Raw response: {response_text}")
-                print(f"Failed to parse LLM response as JSON. Raw response: {response_text}")
-                return {}
+            # Retry: stricter formatting
+            retry_prompt = system_prompt + "\nCRITICAL: Return ONLY valid minified JSON. No prose, no markdown."
+            retry_text = llm_manager.generate_response(
+                model_name,
+                retry_prompt,
+                f"USER REQUEST: {user_question}\nReturn only JSON for the query.",
+                temperature=0.0,
+                max_tokens=1024
+            )
+            if retry_text:
+                retry_result = parse_llm_response(retry_text)
+                if isinstance(retry_result, dict) and not retry_result.get("error"):
+                    return retry_result
+            # Fallback: safe default query
+            st.warning("LLM did not return valid JSON. Falling back to a safe default query.")
+            uq = user_question.lower() if isinstance(user_question, str) else ""
+            type_ids = None
+            if "sap" in uq:
+                type_ids = ["14","15","16","17","18","19","20"]
+            elif "mule" in uq:
+                type_ids = ["0","1"]
+            elif "azure" in uq:
+                type_ids = ["3","4","5","6","7","8"]
+            elif "apim" in uq:
+                type_ids = ["2"]
+            base_query: Dict[str, Any] = {
+                "query": {
+                    "entity": "inventory",
+                    "fields": ["name", "sender_name", "receiver_name", "description", "type"],
+                    "limit": 300
+                }
+            }
+            if type_ids:
+                base_query["query"]["where"] = [{
+                    "option": 1,
+                    "conditions": [{
+                        "field": {"name": "type", "in": type_ids}
+                    }]
+                }]
+            return base_query
         return {}
     except Exception as e:
         st.error(f"Failed to create API query: {str(e)}")
@@ -489,9 +316,19 @@ def execute_api_query(query: Dict[str, Any], credentials: Dict[str, str]) -> Opt
         st.error(f"API request error: {str(e)}")
         return None
 
+def execute_query_locally(query: Dict[str, Any], endpoint: str, file_path: str) -> Optional[Dict[str, Any]]:
+    try:
+        records = iter_records(file_path)
+        collection = select_collection(records, endpoint)
+        items = execute_query(collection, {"query": query.get("query", {})})
+        return to_api_response(items)
+    except Exception as e:
+        st.error(f"Local execution failed: {str(e)}")
+        return None
+
 def determine_api_endpoint(query: Dict[str, Any], base_url: str) -> str:
     """Determine the correct API endpoint based on query type"""
-    # Type-specific endpoint mapping
+    # Type-specific endpoint mapping for inventory (interfaces)
     type_endpoints = {
         'sap': '/sap',
         'mule': '/mule', 
@@ -499,65 +336,80 @@ def determine_api_endpoint(query: Dict[str, Any], base_url: str) -> str:
         'apim': '/apim'
     }
     
-    st.write("Debug - Query structure:", query)
+    # Entity-to-endpoint mapping for non-inventory entities
+    entity_endpoints = {
+        'task': '/tasks',
+        'logEntry': '/logs',
+        'datasource': '/datasources',
+        'system': '/systems',
+        'dataFlow': '/dataflows'
+    }
     
-    # Check if query is asking for specific types
-    if 'query' in query and 'where' in query['query']:
-        conditions = query['query']['where']
-        st.write("Debug - Found where conditions:", conditions)
-        
-        for condition_group in conditions:
-            st.write("Debug - Checking condition group:", condition_group)
-            if 'conditions' in condition_group:
-                for condition in condition_group['conditions']:
-                    st.write("Debug - Checking condition:", condition)
-                    if 'field' in condition and condition['field'].get('name') == 'type':
-                        field_data = condition['field']
-                        
-                        # Handle "eq" operator (single type)
-                        if 'eq' in field_data:
-                            type_value = field_data['eq']
-                            type_ids = [int(type_value)]
-                            st.write(f"Debug - Found 'eq' type condition: {type_ids}")
-                        
-                        # Handle "in" operator (multiple types)
-                        elif 'in' in field_data:
-                            type_values = field_data['in']
-                            type_ids = [int(t) for t in type_values]
-                            st.write(f"Debug - Found 'in' type condition: {type_ids}")
-                        
-                        else:
-                            continue
-                        
-                        # Determine endpoint based on type IDs
-                        for type_id in type_ids:
-                            # SAP types: 14-20
-                            if 14 <= type_id <= 20:
-                                endpoint = f"{base_url}/interfaces{type_endpoints['sap']}"
-                                st.write(f"Debug - Type {type_id} is SAP, returning endpoint: {endpoint}")
-                                return endpoint
-                            # MULE types: 0-1
-                            elif 0 <= type_id <= 1:
-                                endpoint = f"{base_url}/interfaces{type_endpoints['mule']}"
-                                st.write(f"Debug - Type {type_id} is MULE, returning endpoint: {endpoint}")
-                                return endpoint
-                            # AZURE types: 3-8  
-                            elif 3 <= type_id <= 8:
-                                endpoint = f"{base_url}/interfaces{type_endpoints['azure']}"
-                                st.write(f"Debug - Type {type_id} is AZURE, returning endpoint: {endpoint}")
-                                return endpoint
-                            # APIM type: 2
-                            elif type_id == 2:
-                                endpoint = f"{base_url}/interfaces{type_endpoints['apim']}"
-                                st.write(f"Debug - Type {type_id} is APIM, returning endpoint: {endpoint}")
-                                return endpoint
-    else:
-        st.write("Debug - No 'where' conditions found in query")
+    # Handle upsert payloads explicitly
+    if isinstance(query, dict) and 'upsert' in query:
+        try:
+            upsert_block = query.get('upsert', {})
+            if isinstance(upsert_block, dict) and upsert_block:
+                upsert_entity = next(iter(upsert_block.keys()))
+                if upsert_entity in entity_endpoints:
+                    return f"{base_url}{entity_endpoints[upsert_entity]}/upsert"
+                # default upsert to inventory if unspecified/supported
+                if upsert_entity == 'inventory' or upsert_entity is None:
+                    return f"{base_url}/inventory/upsert"
+                # fallback generic
+                return f"{base_url}/{upsert_entity}/upsert"
+        except Exception:
+            # Fallback generic upsert
+            return f"{base_url}/inventory/upsert"
     
-    # Default endpoint for general queries
-    default_endpoint = f"{base_url}/interfaces"
-    st.write(f"Debug - Returning default endpoint: {default_endpoint}")
-    return default_endpoint
+    # Try entity-based routing first
+    try:
+        entity = query.get('query', {}).get('entity') if isinstance(query, dict) else None
+        if entity in entity_endpoints:
+            return f"{base_url}{entity_endpoints[entity]}"
+    except Exception:
+        pass
+    
+    # Existing logic: inspect inventory type filters to route to interfaces sub-endpoints
+    try:
+        if 'query' in query and 'where' in query['query']:
+            conditions = query['query']['where']
+            for condition_group in conditions:
+                if 'conditions' in condition_group:
+                    for condition in condition_group['conditions']:
+                        if 'field' in condition and condition['field'].get('name') == 'type':
+                            field_data = condition['field']
+                            # Handle "eq" operator (single type)
+                            if 'eq' in field_data:
+                                type_value = field_data['eq']
+                                type_ids = [int(type_value)]
+                            # Handle "in" operator (multiple types)
+                            elif 'in' in field_data:
+                                type_values = field_data['in']
+                                type_ids = [int(t) for t in type_values]
+                            else:
+                                continue
+                            # Determine endpoint based on type IDs
+                            for type_id in type_ids:
+                                # SAP types: 14-20
+                                if 14 <= type_id <= 20:
+                                    return f"{base_url}/interfaces{type_endpoints['sap']}"
+                                # MULE types: 0-1
+                                elif 0 <= type_id <= 1:
+                                    return f"{base_url}/interfaces{type_endpoints['mule']}"
+                                # AZURE types: 3-8  
+                                elif 3 <= type_id <= 8:
+                                    return f"{base_url}/interfaces{type_endpoints['azure']}"
+                                # APIM type: 2
+                                elif type_id == 2:
+                                    return f"{base_url}/interfaces{type_endpoints['apim']}"
+    except Exception:
+        pass
+    
+    # Defaults
+    # - For general inventory queries, retain existing default to /interfaces
+    # - For unknown entities, fall back to /interfaces to avoid breaking existing behavior
+    return f"{base_url}/interfaces"
 
 def analyze_response(user_question: str, api_response: Dict[str, Any], openai_api_key: str) -> str:
     """Use LLMProviderManager to analyze API response and provide structured answer with chunking for large responses"""
@@ -906,10 +758,192 @@ export WHINT_PASSWORD="your_password_here"
 export OPENAI_API_KEY="your_openai_key_here"
         """, language="bash")
 
+def analyze_user_intent(user_question: str) -> str:
+    """Analyze user's intent to determine appropriate response type"""
+    question_lower = user_question.lower().strip()
+    
+    # Intent patterns
+    list_patterns = [
+        'list all', 'show all', 'give me all', 'display all',
+        'list interfaces', 'show interfaces', 'all interfaces',
+        'names of', 'interface names', 'what are the'
+    ]
+    
+    count_patterns = [
+        'how many', 'count', 'number of', 'total'
+    ]
+    
+    search_patterns = [
+        'find', 'search', 'look for', 'contains', 'with name',
+        'where', 'that have', 'matching'
+    ]
+    
+    # Check for list intent
+    for pattern in list_patterns:
+        if pattern in question_lower:
+            return "list_names"
+    
+    # Check for count intent
+    for pattern in count_patterns:
+        if pattern in question_lower:
+            return "count"
+    
+    # Check for search intent
+    for pattern in search_patterns:
+        if pattern in question_lower:
+            return "specific_search"
+    
+    # Default to analysis/summary
+    return "analysis"
+
+def generate_list_response(cache: Dict[str, Any], user_question: str, api_endpoint: str) -> str:
+    """Generate a list response from cached data"""
+    try:
+        # First try to get entity strings (which have comprehensive data)
+        entity_strings = cache.get('entity_strings', [])
+        
+        if entity_strings:
+            # Extract names from entity strings
+            import re
+            names = set()
+            for entity_str in entity_strings:
+                # Look for name patterns
+                name_patterns = [
+                    r'(?:^|[|]\s*)name:([^|]+?)(?:\s*[|]|$)',
+                    r'(?:^|[|]\s*)inv_name:([^|]+?)(?:\s*[|]|$)'
+                ]
+                
+                for pattern in name_patterns:
+                    matches = re.findall(pattern, entity_str)
+                    for match in matches:
+                        name = match.strip()
+                        if name and name != "n/a":
+                            names.add(name)
+            
+            if names:
+                sorted_names = sorted(names)
+                response = f"Here are all the interface names ({len(sorted_names)} total):\n\n"
+                for i, name in enumerate(sorted_names, 1):
+                    response += f"{i:4d}. {name}\n"
+                    # Limit display to avoid overwhelming
+                    if i >= 100:
+                        response += f"\n... and {len(sorted_names) - 100} more interfaces.\n"
+                        break
+                
+                if len(sorted_names) > 100:
+                    response += f"\n💡 **Total found**: {len(sorted_names)} interfaces"
+                
+                return response
+        
+        # Fallback: try to extract from raw response
+        raw_response = cache.get('raw_response', {})
+        if isinstance(raw_response, dict) and 'data' in raw_response:
+            data = raw_response['data']
+            if isinstance(data, list):
+                names = []
+                for item in data:
+                    if isinstance(item, dict) and 'name' in item:
+                        names.append(item['name'])
+                
+                if names:
+                    response = f"Here are the interface names ({len(names)} total):\n\n"
+                    for i, name in enumerate(names, 1):
+                        response += f"{i:4d}. {name}\n"
+                        if i >= 100:
+                            response += f"\n... and {len(names) - 100} more interfaces.\n"
+                            break
+                    return response
+        
+        # Final fallback: use cached summary but mention it's not a complete list
+        return f"Based on the cached analysis, here's what I found:\n\n{cache.get('processed_summary', 'No detailed interface list available in cache.')}\n\n💡 **Note**: This is a summary. For a complete list of interface names, please clear the cache and ask again to get fresh data."
+        
+    except Exception as e:
+        return f"Error generating list response: {str(e)}\n\nFallback summary:\n{cache.get('processed_summary', 'No analysis available')}"
+
+def generate_count_response(cache: Dict[str, Any], user_question: str) -> str:
+    """Generate a count response from cached data"""
+    try:
+        # Try to get count from raw response summary
+        raw_summary = cache.get('raw_response_summary', {})
+        if 'total_items' in raw_summary:
+            total = raw_summary['total_items']
+            return f"**Total count**: {total:,} interfaces found.\n\n{cache.get('processed_summary', '')}"
+        
+        # Try to count from entity strings
+        entity_strings = cache.get('entity_strings', [])
+        if entity_strings:
+            return f"**Total count**: {len(entity_strings):,} interfaces found based on cached entity data.\n\n{cache.get('processed_summary', '')}"
+        
+        # Fallback to summary
+        return f"Count information from cached analysis:\n\n{cache.get('processed_summary', 'No count information available in cache.')}"
+        
+    except Exception as e:
+        return f"Error generating count response: {str(e)}\n\nFallback:\n{cache.get('processed_summary', 'No analysis available')}"
+
+def generate_search_response(cache: Dict[str, Any], user_question: str) -> str:
+    """Generate a search response from cached data"""
+    try:
+        # Extract search terms from question
+        question_lower = user_question.lower()
+        search_terms = []
+        
+        # Simple search term extraction
+        if 'find' in question_lower:
+            parts = question_lower.split('find')
+            if len(parts) > 1:
+                search_terms.append(parts[1].strip())
+        
+        if 'search' in question_lower:
+            parts = question_lower.split('search')
+            if len(parts) > 1:
+                search_terms.append(parts[1].strip())
+        
+        # Try to search in entity strings
+        entity_strings = cache.get('entity_strings', [])
+        if entity_strings and search_terms:
+            matches = []
+            for entity_str in entity_strings:
+                entity_lower = entity_str.lower()
+                for term in search_terms:
+                    if term in entity_lower:
+                        matches.append(entity_str)
+                        break
+            
+            if matches:
+                response = f"Found {len(matches)} matching interfaces:\n\n"
+                for i, match in enumerate(matches[:20], 1):  # Limit to first 20
+                    # Extract name from entity string
+                    import re
+                    name_match = re.search(r'(?:^|[|]\s*)(?:inv_)?name:([^|]+?)(?:\s*[|]|$)', match)
+                    if name_match:
+                        name = name_match.group(1).strip()
+                        response += f"{i:2d}. {name}\n"
+                    else:
+                        response += f"{i:2d}. {match[:60]}...\n"
+                
+                if len(matches) > 20:
+                    response += f"\n... and {len(matches) - 20} more matches.\n"
+                
+                return response
+        
+        # Fallback to cached summary
+        return f"Search results from cached analysis:\n\n{cache.get('processed_summary', 'No search results available in cache.')}"
+        
+    except Exception as e:
+        return f"Error generating search response: {str(e)}\n\nFallback:\n{cache.get('processed_summary', 'No analysis available')}"
+
 def chat_page():
     """Display main chat interface"""
     st.title("🔍 WHINT API AI Assistant")
-    
+
+    # Data Source Selector
+    with st.expander("Data Source", expanded=False):
+        source = st.radio("Select data source", ["API", "Local JSON File"], index=0)
+        local_file = ""
+        if source == "Local JSON File":
+            default_local = str(Path("ApiCallMaster/23-09-2025.json").resolve())
+            local_file = st.text_input("Local JSON path", value=default_local, help="Path to large JSON file to query")
+
     # Sidebar with connection info
     with st.sidebar:
         st.markdown("### Connection Status")
@@ -953,6 +987,70 @@ def chat_page():
                 st.rerun()
         
         st.markdown("---")
+        
+        # Cache Statistics Section
+        with st.expander("📊 Cache Statistics", expanded=False):
+            cache_stats = st.session_state.knowledge_store.get_cache_stats()
+            
+            st.metric("Total Entries", cache_stats['total_entries'])
+            st.metric("Valid Entries", cache_stats['valid_entries'])
+            st.metric("Expired Entries", cache_stats['expired_entries'])
+            st.metric("Total Items Cached", cache_stats['total_items_cached'])
+            st.metric("Cache Size (MB)", cache_stats['cache_size_mb'])
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("🧹 Cleanup Expired", help="Remove expired cache entries"):
+                    cleaned = st.session_state.knowledge_store.cleanup_expired()
+                    st.success(f"Cleaned up {cleaned} expired entries!")
+                    st.rerun()
+            
+            with col2:
+                if st.button("🔄 Refresh Stats", help="Refresh cache statistics"):
+                    st.rerun()
+            
+            # Cache Search
+            st.markdown("**🔍 Search Cache:**")
+            search_term = st.text_input("Search cached responses", placeholder="Enter keywords...")
+            if search_term:
+                search_results = st.session_state.knowledge_store.search_cache(search_term)
+                if search_results:
+                    st.write(f"Found {len(search_results)} matching entries:")
+                    for result in search_results[:3]:  # Show first 3 results
+                        with st.expander(f"📄 {result['summary_preview'][:50]}..."):
+                            st.write(f"**Endpoint:** {result['endpoint']}")
+                            st.write(f"**Created:** {result['created_at']}")
+                            st.write(f"**Items:** {result['total_items']}")
+                            st.write(f"**Preview:** {result['summary_preview']}")
+                else:
+                    st.info("No matching cached responses found.")
+            
+            # Cache Management
+            st.markdown("**⚙️ Cache Management:**")
+            if st.button("📋 View All Cached Entries", help="View all cached responses"):
+                all_entries = []
+                for cache_key, entry in st.session_state.knowledge_store.index.items():
+                    if st.session_state.knowledge_store._is_cache_valid(entry):
+                        all_entries.append({
+                            'key': cache_key,
+                            'endpoint': entry.get('endpoint', 'Unknown'),
+                            'created': entry.get('created_at', 'Unknown'),
+                            'items': entry.get('total_items', 0),
+                            'preview': entry.get('summary_preview', 'No preview')[:100]
+                        })
+                
+                if all_entries:
+                    st.write(f"**Found {len(all_entries)} valid cached entries:**")
+                    for entry in all_entries:
+                        with st.expander(f"🔑 {entry['key'][:8]}... - {entry['items']} items"):
+                            st.write(f"**Endpoint:** {entry['endpoint']}")
+                            st.write(f"**Created:** {entry['created']}")
+                            st.write(f"**Items:** {entry['items']}")
+                            st.write(f"**Preview:** {entry['preview']}")
+                else:
+                    st.info("No valid cached entries found.")
+        
+        st.markdown("---")
         # LLM Model Selection
         available_models = st.session_state.llm_manager.get_available_models(show_all=True)
         model_names = list(available_models.keys())
@@ -990,15 +1088,47 @@ def chat_page():
     
     # Main question input
     st.markdown("### Ask Your Question")
+
+    # Example presets for quick selection
+    presets = [
+        "— None —",
+        # Interfaces (inventory + type routing)
+        "Show interfaces where name contains \"Connect\"",
+        "List SAP interfaces",
+        "List MULE applications",
+        "Show Azure interfaces",
+        "Show APIM interfaces",
+        "Exclude EAM and PLANNED interfaces",
+        "Find interfaces by sender name 'Enterprise Alert'",
+        "Find interfaces where receiver datasource name is 'BEE360'",
+        "Get interfaces with metadata included",
+        "Get interfaces with properties included",
+        "Get interfaces with tags included",
+        "Get interfaces with objects included",
+        # Tasks
+        "List all tasks with failed runs",
+        # Logs
+        "Show all log entries",
+        # Datasources/Systems/Dataflows
+        "List all datasources",
+        "List all systems containing 'SAP'",
+        "List all dataflows containing 'sync'",
+    ]
+    preset = st.selectbox("Example Presets", presets, index=0, help="Select to prefill a query example")
+
+    default_question = ""
+    if preset and preset != "— None —":
+        default_question = preset
+
     user_question = st.text_area(
         "What would you like to know about your integration landscape?",
+        value=default_question,
         placeholder="Example: Show me all MULE APIs that are currently active...",
         height=100
     )
     
     if st.button("Ask AI Assistant", type="primary"):
         if user_question.strip():
-            # Check for API key before proceeding
             selected_model = st.session_state.selected_model
             has_key = st.session_state.llm_manager.check_api_key_for_model(selected_model)
             if not has_key:
@@ -1008,73 +1138,80 @@ def chat_page():
                 # Step 1: Create API query
                 st.info("🔍 Analyzing your question and creating API query...")
                 api_query = create_api_query(user_question, st.session_state.selected_model)
-                
                 if api_query:
-                    # Show the generated query
                     with st.expander("Generated API Query", expanded=False):
                         st.json(api_query)
-                    
-                    # Step 2: Determine endpoint
                     api_endpoint = determine_api_endpoint(api_query, st.session_state.credentials['api_url'])
-                    # --- KnowledgeStore cache check ---
-                    cache = st.session_state.knowledge_store.get_cached_response(api_query, api_endpoint)
-                    if cache:
-                        st.info("⚡ Using cached knowledge for this query!")
-                        analysis = cache['processed_summary']
-                        chunk_summaries = cache.get('chunk_summaries', [])
-                        # Display results
-                        st.markdown("### Answer")
-                        st.markdown(analysis)
-                        # Add to chat history
-                        st.session_state.chat_history.append({
-                            'question': user_question,
-                            'answer': analysis,
-                            'query': api_query,
-                            'response': None,
-                            'cached': True
-                        })
-                        # Show technical details in expander
-                        with st.expander("Technical Details"):
-                            st.markdown("**Generated API Query:**")
+
+                    # Local JSON mode: cache-first (read/write)
+                    if source == "Local JSON File":
+                        with st.expander("🔍 Cache Debug Info", expanded=False):
+                            st.write("**Generated API Query:**")
                             st.json(api_query)
-                            st.markdown("**API Response:** (from cache)")
-                            st.json(cache.get('raw_response_summary', {}))
-                        return  # Skip API call/LLM
-                    # --- End cache check ---
-                    # Step 3: Execute API query
-                    st.info("📡 Fetching data from WHINT API...")
+                            st.write(f"**Endpoint (logical):** {api_endpoint}")
+                            cache_key = st.session_state.knowledge_store._generate_cache_key(api_query, api_endpoint)
+                            st.write(f"**Generated Cache Key:** `{cache_key}`")
+                            cache_stats = st.session_state.knowledge_store.get_cache_stats()
+                            st.write("**Cache Statistics:**")
+                            st.json(cache_stats)
+
+                        cache = st.session_state.knowledge_store.get_cached_response(api_query, api_endpoint, debug=True)
+                        if not cache:
+                            st.info("🔍 No exact cache match found. Checking for similar queries...")
+                            similar_cache = st.session_state.knowledge_store.get_similar_cached_response(api_query, api_endpoint, similarity_threshold=0.8)
+                            if similar_cache:
+                                st.success("🎯 Found similar cached response (80%+ similarity)!")
+                                cache = similar_cache
+
+                        if cache:
+                            user_intent = analyze_user_intent(user_question)
+                            if user_intent == "list_names":
+                                analysis = generate_list_response(cache, user_question, api_endpoint)
+                            elif user_intent == "count":
+                                analysis = generate_count_response(cache, user_question)
+                            elif user_intent == "specific_search":
+                                analysis = generate_search_response(cache, user_question)
+                            else:
+                                analysis = cache.get('processed_summary') or "No analysis available"
+
+                            st.markdown("### Answer (from cache)")
+                            st.markdown(analysis)
+                            with st.expander("Technical Details"):
+                                st.markdown("**Generated API Query:**")
+                                st.json(api_query)
+                                st.markdown("**API Response:** (from cache)")
+                                st.json(cache.get('raw_response_summary', {}))
+                            return
+                        else:
+                            st.info("📄 Executing query against local JSON file...")
+                            local_response = execute_query_locally(api_query, api_endpoint, local_file)
+                            if local_response:
+                                analysis = analyze_response(user_question, local_response, st.session_state.credentials.get('openai_key', ''))
+                                st.session_state.knowledge_store.store_response(
+                                    query=api_query,
+                                    endpoint=api_endpoint,
+                                    raw_response=local_response,
+                                    processed_summary=analysis,
+                                    chunk_summaries=[]
+                                )
+                                st.markdown("### Answer (from local JSON)")
+                                st.markdown(analysis)
+                                return
+                            else:
+                                st.error("Local execution failed. Check file path or content, or switch back to API.")
+                                return
+
+                    # API mode: bypass cache (no read, no write)
+                    st.info("📡 Fetching data from WHINT API (cache disabled)...")
                     api_response = execute_api_query(api_query, st.session_state.credentials)
                     if api_response:
-                        # Step 4: Analyze response
-                        st.info("🤖 Analyzing results and preparing response...")
                         analysis = analyze_response(user_question, api_response, st.session_state.credentials['openai_key'])
-                        # Optionally, get chunk_summaries if your analyze_response returns them
-                        chunk_summaries = []
-                        # Display results
                         st.markdown("### Answer")
                         st.markdown(analysis)
-                        # Add to chat history
-                        st.session_state.chat_history.append({
-                            'question': user_question,
-                            'answer': analysis,
-                            'query': api_query,
-                            'response': api_response,
-                            'cached': False
-                        })
-                        # --- Save to KnowledgeStore ---
-                        st.session_state.knowledge_store.store_response(
-                            query=api_query,
-                            endpoint=api_endpoint,
-                            raw_response=api_response,
-                            processed_summary=analysis,
-                            chunk_summaries=chunk_summaries
-                        )
-                        # --- End save to cache ---
-                        # Show technical details in expander
                         with st.expander("Technical Details"):
                             st.markdown("**Generated API Query:**")
                             st.json(api_query)
-                            st.markdown("**API Response:**")
+                            st.markdown("**API Response:** (live)")
                             st.json(api_response)
                     else:
                         st.error("Failed to fetch data from API.")

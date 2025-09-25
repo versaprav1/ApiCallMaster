@@ -7,6 +7,7 @@ from datetime import datetime
 import sys
 sys.path.append(str(Path(__file__).resolve().parent.parent / "src"))
 from llm_providers import LLMProviderManager
+from prompt_builder import build_system_prompt_synthesis
 
 def run(query, data, prompt_templates=None, summaries_file=None, llm_model=None, llm_manager=None, save_dir="knowledge_summaries", **kwargs):
     """
@@ -41,7 +42,7 @@ def run(query, data, prompt_templates=None, summaries_file=None, llm_model=None,
             raise ValueError("No LLM models available. Please set your API keys.")
         llm_model = list(available_models.keys())[0]  # Use first available model
     
-    system_prompt = "You are an expert integration analyst. Given the following summaries for each question, synthesize a comprehensive, concise answer that covers all the questions in a readable format."
+    system_prompt = build_system_prompt_synthesis()
     user_prompt = context
     
     try:

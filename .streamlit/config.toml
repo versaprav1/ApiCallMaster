@@ -1,2 +1,8 @@
-   [server]
-   watchFileSystem = false
+[server]
+fileWatcherType = "poll"
+
+[runner]
+fastReruns = true
+
+[client]
+showSidebarNavigation = true
