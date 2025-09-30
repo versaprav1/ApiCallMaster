@@ -15,6 +15,7 @@ import base64
 from pathlib import Path
 from src.llm_helper import get_available_providers, get_best_available_model, generate_llm_response, should_use_chunking
 from src.knowledge_store import KnowledgeStore
+from src.vector_knowledge_store import VectorKnowledgeStore
 from src.llm_providers import LLMProviderManager
 from dotenv import load_dotenv
 import re
@@ -23,6 +24,7 @@ from local_executor.loader import iter_records
 from local_executor.router import select_collection
 from local_executor.executor import execute_query
 from local_executor.adapters import to_api_response
+from duckdb_engine.executor import DuckDBExecutor
 """Watcher configuration to prevent FileNotFoundError on __pycache__ (Streamlit watchdog race).
 Switch to polling-based file watcher, which is more stable on Windows and avoids races
 when temporary .pyc files are created/removed during edits.
@@ -117,6 +119,8 @@ def initialize_session_state():
         st.session_state.selected_model = None
     if 'knowledge_store' not in st.session_state:
         st.session_state.knowledge_store = KnowledgeStore()
+    if 'vector_store' not in st.session_state:
+        st.session_state.vector_store = VectorKnowledgeStore()
     if 'llm_manager' not in st.session_state:
         st.session_state.llm_manager = LLMProviderManager()
 
@@ -265,13 +269,21 @@ def create_api_query(user_question: str, selected_model: Optional[str] = None) -
                 type_ids = ["3","4","5","6","7","8"]
             elif "apim" in uq:
                 type_ids = ["2"]
+            
+            # Check if user wants "all" interfaces
+            wants_all = any(word in uq for word in ["all", "every", "complete", "entire", "full"])
+            
             base_query: Dict[str, Any] = {
                 "query": {
                     "entity": "inventory",
-                    "fields": ["name", "sender_name", "receiver_name", "description", "type"],
-                    "limit": 300
+                    "fields": ["name", "sender_name", "receiver_name", "description", "type"]
                 }
             }
+            
+            # Only add limit if not requesting "all"
+            if not wants_all:
+                base_query["query"]["limit"] = 300
+                
             if type_ids:
                 base_query["query"]["where"] = [{
                     "option": 1,
@@ -411,18 +423,139 @@ def determine_api_endpoint(query: Dict[str, Any], base_url: str) -> str:
     # - For unknown entities, fall back to /interfaces to avoid breaking existing behavior
     return f"{base_url}/interfaces"
 
-def analyze_response(user_question: str, api_response: Dict[str, Any], openai_api_key: str) -> str:
-    """Use LLMProviderManager to analyze API response and provide structured answer with chunking for large responses"""
+def analyze_user_intent(user_question: str) -> str:
+    """Analyze user question to determine intent: list_all, count, search, or analyze"""
+    question_lower = user_question.lower()
+    
+    # List all patterns
+    list_patterns = ["list all", "show all", "get all", "display all", "all interfaces", "all items"]
+    if any(pattern in question_lower for pattern in list_patterns):
+        return "list_all"
+    
+    # Count patterns  
+    count_patterns = ["count", "how many", "number of", "total number", "how many are there"]
+    if any(pattern in question_lower for pattern in count_patterns):
+        return "count"
+    
+    # Search patterns
+    search_patterns = ["find", "search", "look for", "show me", "get me", "where is", "which"]
+    if any(pattern in question_lower for pattern in search_patterns):
+        return "search"
+    
+    # Default to analyze for complex questions
+    return "analyze"
+
+def generate_list_response(api_response: Dict[str, Any], user_question: str) -> str:
+    """Generate a direct list response without summarization"""
+    try:
+        data_items = []
+        if isinstance(api_response, dict) and 'data' in api_response:
+            data_items = api_response['data']
+        elif isinstance(api_response, list):
+            data_items = api_response
+            
+        if not data_items:
+            return "No items found."
+        
+        total_count = len(data_items)
+        response = f"# Complete List of Interfaces\n\n**Total: {total_count} interfaces**\n\n"
+        
+        # For very large lists, show first 100 and indicate truncation
+        display_items = data_items[:100] if total_count > 100 else data_items
+        
+        for i, item in enumerate(display_items, 1):
+            name = item.get('name', item.get('norm_name', 'Unknown'))
+            item_type = item.get('type', item.get('norm_type', 'Unknown'))
+            sender = item.get('sender_name', item.get('norm_sender_name', ''))
+            receiver = item.get('receiver_name', item.get('norm_receiver_name', ''))
+            
+            response += f"{i}. **{name}**\n"
+            if item_type != 'Unknown':
+                response += f"   - Type: {item_type}\n"
+            if sender:
+                response += f"   - Sender: {sender}\n"
+            if receiver:
+                response += f"   - Receiver: {receiver}\n"
+            response += "\n"
+        
+        if total_count > 100:
+            response += f"\n*Showing first 100 of {total_count} interfaces. Use a more specific query to see more.*"
+        
+        return response
+    except Exception as e:
+        return f"Error generating list response: {str(e)}"
+
+def generate_count_response(api_response: Dict[str, Any], user_question: str) -> str:
+    """Generate a direct count response"""
+    try:
+        data_items = []
+        if isinstance(api_response, dict) and 'data' in api_response:
+            data_items = api_response['data']
+        elif isinstance(api_response, list):
+            data_items = api_response
+            
+        total_count = len(data_items)
+        
+        # Try to get more specific counts by type if available
+        type_counts = {}
+        for item in data_items:
+            item_type = item.get('type', item.get('norm_type', 'Unknown'))
+            type_counts[item_type] = type_counts.get(item_type, 0) + 1
+        
+        response = f"# Count Results\n\n**Total: {total_count} interfaces**\n\n"
+        
+        if len(type_counts) > 1:
+            response += "**Breakdown by type:**\n"
+            for item_type, count in sorted(type_counts.items(), key=lambda x: x[1], reverse=True):
+                response += f"- {item_type}: {count}\n"
+        
+        return response
+    except Exception as e:
+        return f"Error generating count response: {str(e)}"
+
+def generate_search_response(api_response: Dict[str, Any], user_question: str) -> str:
+    """Generate a direct search response showing matching items"""
+    try:
+        data_items = []
+        if isinstance(api_response, dict) and 'data' in api_response:
+            data_items = api_response['data']
+        elif isinstance(api_response, list):
+            data_items = api_response
+            
+        if not data_items:
+            return "No matching items found."
+        
+        total_count = len(data_items)
+        response = f"# Search Results\n\n**Found {total_count} matching interfaces**\n\n"
+        
+        # Show first 50 results
+        display_items = data_items[:50] if total_count > 50 else data_items
+        
+        for i, item in enumerate(display_items, 1):
+            name = item.get('name', item.get('norm_name', 'Unknown'))
+            item_type = item.get('type', item.get('norm_type', 'Unknown'))
+            description = item.get('description', item.get('norm_description', ''))
+            
+            response += f"{i}. **{name}**\n"
+            if item_type != 'Unknown':
+                response += f"   - Type: {item_type}\n"
+            if description:
+                response += f"   - Description: {description}\n"
+            response += "\n"
+        
+        if total_count > 50:
+            response += f"\n*Showing first 50 of {total_count} results.*"
+        
+        return response
+    except Exception as e:
+        return f"Error generating search response: {str(e)}"
+
+def analyze_response_direct(user_question: str, api_response: Dict[str, Any], openai_api_key: str) -> str:
+    """Direct analysis without chunking for smaller responses"""
     try:
         llm_manager = st.session_state.llm_manager
         selected_model = st.session_state.selected_model
-        # Convert response to string for token estimation
-        response_text = json.dumps(api_response, indent=2)
-        # Calculate estimated tokens (rough estimate: 1 token ≈ 4 characters)
-        estimated_tokens = len(response_text) // 4
-        # If response is too large, process in chunks
-        if estimated_tokens > 25000:  # Leave buffer for prompt and response
-            return analyze_response_chunked(user_question, api_response, openai_api_key)
+        
         system_prompt = """You are an expert at analyzing WHINT Integration Cockpit data.
         
         Analyze the API response and provide a clear, structured answer to the user's question.
@@ -430,6 +563,8 @@ def analyze_response(user_question: str, api_response: Dict[str, Any], openai_ap
         
         If the data contains multiple items, summarize the key patterns and highlight important details.
         Use bullet points and clear sections to organize your response."""
+        
+        response_text = json.dumps(api_response, indent=2)
         user_prompt = f"""
         User Question: {user_question}
         
@@ -437,6 +572,7 @@ def analyze_response(user_question: str, api_response: Dict[str, Any], openai_ap
         
         Please analyze this data and provide a structured response to the user's question.
         """
+        
         response_text = llm_manager.generate_response(
             selected_model,
             system_prompt,
@@ -445,6 +581,38 @@ def analyze_response(user_question: str, api_response: Dict[str, Any], openai_ap
             max_tokens=2048
         )
         return response_text or "No analysis available"
+    except Exception as e:
+        return f"Failed to analyze response: {str(e)}"
+
+def analyze_response(user_question: str, api_response: Dict[str, Any], openai_api_key: str) -> str:
+    """Use LLMProviderManager to analyze API response and provide structured answer with intelligent intent-based processing"""
+    try:
+        llm_manager = st.session_state.llm_manager
+        selected_model = st.session_state.selected_model
+        
+        # Analyze user intent first
+        intent = analyze_user_intent(user_question)
+        
+        # Convert response to string for token estimation
+        response_text = json.dumps(api_response, indent=2)
+        estimated_tokens = len(response_text) // 4
+        
+        # Handle different intents intelligently
+        if intent == "list_all":
+            return generate_list_response(api_response, user_question)
+        elif intent == "count":
+            return generate_count_response(api_response, user_question)
+        elif intent == "search":
+            return generate_search_response(api_response, user_question)
+        elif intent == "analyze" and estimated_tokens > 25000:
+            # Only chunk for analysis requests when data is large
+            return analyze_response_chunked(user_question, api_response, openai_api_key)
+        elif intent == "analyze":
+            # For smaller analysis requests, use direct analysis
+            return analyze_response_direct(user_question, api_response, openai_api_key)
+        else:
+            # Default to direct analysis for unknown intents
+            return analyze_response_direct(user_question, api_response, openai_api_key)
     except Exception as e:
         return f"Failed to analyze response: {str(e)}"
 
@@ -468,7 +636,11 @@ def analyze_response_chunked(user_question: str, api_response: Dict[str, Any], o
             return "No data items found in the API response to analyze."
         # Calculate chunk size (aim for ~20k tokens per chunk)
         total_items = len(data_items)
-        chunk_size = max(10, min(100, total_items // 10))  # Between 10-100 items per chunk
+        # For large datasets, use larger chunks to reduce total number of chunks
+        if total_items > 1000:
+            chunk_size = max(200, min(500, total_items // 20))  # Larger chunks for big datasets
+        else:
+            chunk_size = max(10, min(100, total_items // 10))  # Smaller chunks for small datasets
         chunk_summaries = []
         # Show progress indicator
         st.info(f"Processing large response in chunks... Found {total_items} items to analyze.")
@@ -511,30 +683,62 @@ def analyze_response_chunked(user_question: str, api_response: Dict[str, Any], o
         progress_bar.progress(1.0)
         st.success(f"✅ Processed all {total_items} items in {len(chunk_summaries)} chunks. Creating final summary...")
         # Now create final summary from all chunks
+        # If we have too many chunks, use hierarchical summarization
+        if len(chunk_summaries) > 20:
+            st.info("Using hierarchical summarization for large number of chunks...")
+            # First, summarize chunks in groups
+            group_size = 10
+            grouped_summaries = []
+            for i in range(0, len(chunk_summaries), group_size):
+                group = chunk_summaries[i:i + group_size]
+                group_prompt = f"""
+                Summarize these {len(group)} chunk summaries from a WHINT API analysis:
+                
+                {chr(10).join(group)}
+                
+                Provide a concise summary of the key findings from these chunks.
+                """
+                try:
+                    group_summary = llm_manager.generate_response(
+                        selected_model,
+                        "You are summarizing a group of chunk summaries.",
+                        group_prompt,
+                        temperature=0.1,
+                        max_tokens=1024
+                    )
+                    grouped_summaries.append(f"**Group {len(grouped_summaries)+1}:** {group_summary}")
+                except Exception as e:
+                    grouped_summaries.append(f"**Group {len(grouped_summaries)+1}:** Error: {str(e)}")
+            
+            # Now create final summary from grouped summaries
+            final_summaries = grouped_summaries
+        else:
+            final_summaries = chunk_summaries
+        
         final_prompt = f"""
-        Based on these chunk summaries from a WHINT API response, provide a comprehensive answer to the user's question.
+        Based on these summaries from a WHINT API response, provide a comprehensive answer to the user's question.
         
         USER QUESTION: {user_question}
         
-        CHUNK SUMMARIES:
-        {chr(10).join(chunk_summaries)}
+        SUMMARIES:
+        {chr(10).join(final_summaries)}
         
         TOTAL ITEMS PROCESSED: {total_items}
         
         Please provide:
         1. A direct answer to the user's question
         2. Overall statistics and key insights
-        3. Summary of important patterns across all chunks
+        3. Summary of important patterns across all data
         4. Recommendations or notable findings
         
         Format your response clearly and mention that this analysis was performed on {total_items} items.
         """
         final_summary = llm_manager.generate_response(
             selected_model,
-            "You are providing a final comprehensive analysis based on chunk summaries.",
+            "You are providing a final comprehensive analysis based on summaries.",
             final_prompt,
             temperature=0.1,
-            max_tokens=2048
+            max_tokens=4096  # Increased token limit for final summary
         )
         return final_summary or "No analysis available"
     except Exception as e:
@@ -935,14 +1139,19 @@ def generate_search_response(cache: Dict[str, Any], user_question: str) -> str:
 def chat_page():
     """Display main chat interface"""
     st.title("🔍 WHINT API AI Assistant")
-
+    
     # Data Source Selector
     with st.expander("Data Source", expanded=False):
-        source = st.radio("Select data source", ["API", "Local JSON File"], index=0)
+        source = st.radio("Select data source", ["API", "Local JSON File", "Local Engine (DuckDB)"], index=0)
         local_file = ""
+        duckdb_path = ""
         if source == "Local JSON File":
             default_local = str(Path("ApiCallMaster/23-09-2025.json").resolve())
             local_file = st.text_input("Local JSON path", value=default_local, help="Path to large JSON file to query")
+        elif source == "Local Engine (DuckDB)":
+            default_duckdb = str(Path("duckdb_engine/wic.duckdb").resolve())
+            duckdb_path = st.text_input("DuckDB database path", value=default_duckdb, help="Path to DuckDB database file")
+            st.info("🚀 DuckDB Engine: Always fresh execution, no caching")
 
     # Sidebar with connection info
     with st.sidebar:
@@ -972,6 +1181,28 @@ def chat_page():
         
         st.markdown("---")
         
+        # Vector Store Statistics
+        try:
+            stats = st.session_state.vector_store.get_collection_stats()
+            st.markdown("**Vector Knowledge Base:**")
+            st.text(f"DuckDB Q&A: {stats.get('duckdb_qa_pairs', 0)}")
+            st.text(f"API Q&A: {stats.get('api_qa_pairs', 0)}")
+            st.text(f"Total: {stats.get('total_qa_pairs', 0)}")
+        except Exception as e:
+            st.text(f"Vector Store: Error")
+        
+        st.markdown("---")
+        
+        # Vector Store Exploration
+        st.markdown("**Knowledge Base:**")
+        if st.button("📚 Explore Q&A Pairs", key="explore_qa"):
+            st.session_state.show_qa_explorer = True
+        
+        if st.button("🔍 Find Similar Questions", key="find_similar"):
+            st.session_state.show_similarity_search = True
+        
+        st.markdown("---")
+        
         # Credential management options
         st.markdown("**Credential Management:**")
         col1, col2 = st.columns(2)
@@ -985,6 +1216,23 @@ def chat_page():
                 st.session_state.credentials = {}
                 st.session_state.chat_history = []
                 st.rerun()
+        
+        st.markdown("---")
+        
+        # System Prompts Section
+        with st.expander("📝 System Prompts", expanded=False):
+            st.markdown("**Translation Prompt:**")
+            translation_prompt = build_system_prompt_translation(
+                include_examples=True,
+                sample_interface_count=8
+            )
+            with st.expander("View Translation Prompt", expanded=False):
+                st.text(translation_prompt)
+            
+            st.markdown("**Synthesis Prompt:**")
+            synthesis_prompt = build_system_prompt_synthesis()
+            with st.expander("View Synthesis Prompt", expanded=False):
+                st.text(synthesis_prompt)
         
         st.markdown("---")
         
@@ -1142,9 +1390,111 @@ def chat_page():
                     with st.expander("Generated API Query", expanded=False):
                         st.json(api_query)
                     api_endpoint = determine_api_endpoint(api_query, st.session_state.credentials['api_url'])
+                    
+                    # DuckDB mode: always fresh execution (no cache)
+                    if source == "Local Engine (DuckDB)":
+                        # Check for similar questions in vector store first
+                        try:
+                            intent = analyze_user_intent(user_question)
+                            similar_qa = st.session_state.vector_store.find_similar_qa(
+                                question=user_question,
+                                data_source="duckdb",
+                                intent=intent,
+                                top_k=3
+                            )
+                            
+                            if similar_qa and similar_qa[0]['similarity'] > 0.85:
+                                st.info(f"🎯 Found similar question with {similar_qa[0]['similarity']:.1%} similarity!")
+                                with st.expander("📚 Similar Question Found", expanded=True):
+                                    st.markdown(f"**Similar Question:** {similar_qa[0]['question']}")
+                                    st.markdown(f"**Similarity:** {similar_qa[0]['similarity']:.1%}")
+                                    st.markdown("**Answer:**")
+                                    st.markdown(similar_qa[0]['answer'])
+                                    
+                                    if st.button("Use This Answer", key="use_similar_answer"):
+                                        st.markdown("### Answer (from Similar Question)")
+                                        st.markdown(similar_qa[0]['answer'])
+                                        return
+                                    
+                                    if st.button("Continue with DuckDB Query", key="continue_duckdb"):
+                                        st.info("🚀 Executing query against DuckDB (always fresh)...")
+                            else:
+                                st.info("🚀 Executing query against DuckDB (always fresh)...")
+                        except Exception as e:
+                            st.warning(f"⚠️ Could not check similar questions: {str(e)}")
+                            st.info("🚀 Executing query against DuckDB (always fresh)...")
+                        
+                        try:
+                            duckdb_executor = DuckDBExecutor(duckdb_path)
+                            duckdb_response = duckdb_executor.execute_query(api_query)
+                            
+                            if duckdb_response and not duckdb_response.get('error'):
+                                analysis = analyze_response(user_question, duckdb_response, st.session_state.credentials.get('openai_key', ''))
+                                
+                                # Store Q&A pair in vector database
+                                try:
+                                    intent = analyze_user_intent(user_question)
+                                    diagnostics = duckdb_executor.get_diagnostics(api_query)
+                                    qa_id = st.session_state.vector_store.store_qa_pair(
+                                        question=user_question,
+                                        answer=analysis,
+                                        query=api_query,
+                                        endpoint=api_endpoint,
+                                        intent=intent,
+                                        data_source="duckdb",
+                                        response_data=duckdb_response,
+                                        sql_query=diagnostics.get('translated_sql')
+                                    )
+                                    if qa_id:
+                                        st.success(f"📚 Q&A pair stored in vector database (ID: {qa_id})")
+                                except Exception as e:
+                                    st.warning(f"⚠️ Could not store Q&A pair: {str(e)}")
+                                
+                                st.markdown("### Answer (from DuckDB)")
+                                st.markdown(analysis)
+                                
+                                with st.expander("Technical Details"):
+                                    st.markdown("**Generated API Query:**")
+                                    st.json(api_query)
+                                    st.markdown("**DuckDB Response:** (always fresh)")
+                                    st.json(duckdb_response)
+                                    
+                                    # Show diagnostics
+                                    diagnostics = duckdb_executor.get_diagnostics(api_query)
+                                    with st.expander("🔍 DuckDB Diagnostics"):
+                                        st.markdown("**Translated SQL:**")
+                                        st.code(diagnostics.get('translated_sql', 'N/A'))
+                                        st.markdown("**SQL Parameters:**")
+                                        st.json(diagnostics.get('sql_params', {}))
+                                        st.markdown("**Type Distribution:**")
+                                        st.json(diagnostics.get('type_distribution', [])[:10])
+                                        st.markdown("**Sample Data:**")
+                                        st.json(diagnostics.get('sample_data', [])[:3])
+                            else:
+                                error_msg = duckdb_response.get('error', 'Unknown error') if duckdb_response else 'No response from DuckDB'
+                                st.error(f"DuckDB execution failed: {error_msg}")
+                                
+                                # Show diagnostics for debugging
+                                try:
+                                    duckdb_executor = DuckDBExecutor(duckdb_path)
+                                    diagnostics = duckdb_executor.get_diagnostics(api_query)
+                                    with st.expander("🔍 Debug Information"):
+                                        st.markdown("**Database Path:**")
+                                        st.text(diagnostics.get('database_path', 'N/A'))
+                                        st.markdown("**Database Exists:**")
+                                        st.text(diagnostics.get('database_exists', False))
+                                        st.markdown("**Translated SQL:**")
+                                        st.code(diagnostics.get('translated_sql', 'N/A'))
+                                        st.markdown("**SQL Parameters:**")
+                                        st.json(diagnostics.get('sql_params', {}))
+                                except Exception as diag_error:
+                                    st.error(f"Could not get diagnostics: {diag_error}")
+                        except Exception as e:
+                            st.error(f"DuckDB execution error: {str(e)}")
+                        return
 
                     # Local JSON mode: cache-first (read/write)
-                    if source == "Local JSON File":
+                    elif source == "Local JSON File":
                         with st.expander("🔍 Cache Debug Info", expanded=False):
                             st.write("**Generated API Query:**")
                             st.json(api_query)
@@ -1154,7 +1504,7 @@ def chat_page():
                             cache_stats = st.session_state.knowledge_store.get_cache_stats()
                             st.write("**Cache Statistics:**")
                             st.json(cache_stats)
-
+                        
                         cache = st.session_state.knowledge_store.get_cached_response(api_query, api_endpoint, debug=True)
                         if not cache:
                             st.info("🔍 No exact cache match found. Checking for similar queries...")
@@ -1162,14 +1512,14 @@ def chat_page():
                             if similar_cache:
                                 st.success("🎯 Found similar cached response (80%+ similarity)!")
                                 cache = similar_cache
-
+                        
                         if cache:
                             user_intent = analyze_user_intent(user_question)
-                            if user_intent == "list_names":
-                                analysis = generate_list_response(cache, user_question, api_endpoint)
+                            if user_intent == "list_all":
+                                analysis = generate_list_response(cache, user_question)
                             elif user_intent == "count":
                                 analysis = generate_count_response(cache, user_question)
-                            elif user_intent == "specific_search":
+                            elif user_intent == "search":
                                 analysis = generate_search_response(cache, user_question)
                             else:
                                 analysis = cache.get('processed_summary') or "No analysis available"
@@ -1202,23 +1552,134 @@ def chat_page():
                                 return
 
                     # API mode: bypass cache (no read, no write)
-                    st.info("📡 Fetching data from WHINT API (cache disabled)...")
-                    api_response = execute_api_query(api_query, st.session_state.credentials)
-                    if api_response:
-                        analysis = analyze_response(user_question, api_response, st.session_state.credentials['openai_key'])
-                        st.markdown("### Answer")
-                        st.markdown(analysis)
-                        with st.expander("Technical Details"):
-                            st.markdown("**Generated API Query:**")
-                            st.json(api_query)
-                            st.markdown("**API Response:** (live)")
-                            st.json(api_response)
-                    else:
-                        st.error("Failed to fetch data from API.")
+                    else:  # source == "API"
+                        st.info("📡 Fetching data from WHINT API (cache disabled)...")
+                        api_response = execute_api_query(api_query, st.session_state.credentials)
+                        if api_response:
+                            analysis = analyze_response(user_question, api_response, st.session_state.credentials['openai_key'])
+                            st.markdown("### Answer")
+                            st.markdown(analysis)
+                            with st.expander("Technical Details"):
+                                st.markdown("**Generated API Query:**")
+                                st.json(api_query)
+                                st.markdown("**API Response:** (live)")
+                                st.json(api_response)
+                        else:
+                            st.error("Failed to fetch data from API.")
                 else:
                     st.error("Failed to create API query from your question.")
         else:
             st.warning("Please enter a question.")
+    
+    # Q&A Explorer Components
+    if st.session_state.get('show_qa_explorer', False):
+        show_qa_explorer()
+    
+    if st.session_state.get('show_similarity_search', False):
+        show_similarity_search()
+
+def show_qa_explorer():
+    """Display Q&A pairs explorer interface"""
+    st.markdown("---")
+    st.markdown("## 📚 Q&A Pairs Explorer")
+    
+    # Data source selection
+    data_source = st.selectbox("Data Source", ["duckdb", "api"], key="qa_explorer_source")
+    
+    # Get recent Q&A pairs
+    try:
+        recent_qa = st.session_state.vector_store.get_recent_qa_pairs(data_source, limit=20)
+        
+        if recent_qa:
+            st.markdown(f"**Recent {data_source.upper()} Q&A Pairs:**")
+            
+            for i, qa in enumerate(recent_qa):
+                with st.expander(f"Q{i+1}: {qa['question'][:80]}...", expanded=False):
+                    st.markdown(f"**Question:** {qa['question']}")
+                    st.markdown(f"**Answer:** {qa['answer']}")
+                    
+                    metadata = qa.get('metadata', {})
+                    if metadata:
+                        st.markdown("**Metadata:**")
+                        col1, col2, col3 = st.columns(3)
+                        with col1:
+                            st.text(f"Intent: {metadata.get('intent', 'N/A')}")
+                        with col2:
+                            st.text(f"Endpoint: {metadata.get('endpoint', 'N/A')}")
+                        with col3:
+                            st.text(f"Items: {metadata.get('total_items', 'N/A')}")
+                        
+                        if metadata.get('sql_query'):
+                            st.markdown("**SQL Query:**")
+                            st.code(metadata['sql_query'][:200] + "..." if len(metadata['sql_query']) > 200 else metadata['sql_query'])
+        else:
+            st.info(f"No Q&A pairs found for {data_source} source.")
+    
+    except Exception as e:
+        st.error(f"Error loading Q&A pairs: {str(e)}")
+    
+    # Close button
+    if st.button("Close Explorer", key="close_qa_explorer"):
+        st.session_state.show_qa_explorer = False
+        st.rerun()
+
+def show_similarity_search():
+    """Display similarity search interface"""
+    st.markdown("---")
+    st.markdown("## 🔍 Similarity Search")
+    
+    # Search input
+    search_query = st.text_input("Enter a question to find similar ones:", key="similarity_search_query")
+    
+    if search_query:
+        # Search options
+        col1, col2 = st.columns(2)
+        with col1:
+            data_source = st.selectbox("Data Source", ["duckdb", "api", "both"], key="similarity_search_source")
+        with col2:
+            top_k = st.slider("Number of results", 1, 10, 5, key="similarity_search_top_k")
+        
+        # Intent filter
+        intent_filter = st.selectbox("Filter by Intent", ["All", "list_all", "count", "search", "analyze"], key="similarity_search_intent")
+        
+        if st.button("Search", key="perform_similarity_search"):
+            try:
+                similar_qa = st.session_state.vector_store.find_similar_qa(
+                    question=search_query,
+                    data_source=data_source if data_source != "both" else "duckdb",
+                    intent=intent_filter if intent_filter != "All" else None,
+                    top_k=top_k
+                )
+                
+                if similar_qa:
+                    st.markdown(f"**Found {len(similar_qa)} similar questions:**")
+                    
+                    for i, qa in enumerate(similar_qa):
+                        with st.expander(f"Match {i+1}: {qa['similarity']:.1%} similarity", expanded=False):
+                            st.markdown(f"**Question:** {qa['question']}")
+                            st.markdown(f"**Answer:** {qa['answer'][:300]}...")
+                            st.markdown(f"**Similarity:** {qa['similarity']:.1%}")
+                            
+                            metadata = qa.get('metadata', {})
+                            if metadata:
+                                st.markdown("**Metadata:**")
+                                col1, col2, col3 = st.columns(3)
+                                with col1:
+                                    st.text(f"Intent: {metadata.get('intent', 'N/A')}")
+                                with col2:
+                                    st.text(f"Source: {metadata.get('data_source', 'N/A')}")
+                                with col3:
+                                    st.text(f"Items: {metadata.get('total_items', 'N/A')}")
+                else:
+                    st.info("No similar questions found.")
+            
+            except Exception as e:
+                st.error(f"Error searching: {str(e)}")
+    
+    # Close button
+    if st.button("Close Search", key="close_similarity_search"):
+        st.session_state.show_similarity_search = False
+        st.rerun()
 
 def main():
     """Main application"""

@@ -1,31 +1,31 @@
 """
-Knowledge Storage System for WHINT API Responses
-Caches processed chunk summaries to avoid reprocessing large datasets
+Module: knowledge_store
 
-SUMMARY UPDATE (Caching Improvements and Status)
+Purpose:
+    Cache and reuse processed API responses and derived summaries to reduce
+    repeated computation and network usage. Provides index-based lookup,
+    fuzzy matching for similar queries, and a persistent entity string log.
 
-What we changed:
-- Extended cache retention from 7 to 30 days for fewer cache misses over time.
-- Implemented query normalization for cache keys to improve hit rate:
-  - Sorts query field arrays; normalizes where-condition ordering.
-- Added debug logging path (optional) in cache retrieval to trace cache decisions.
-- Added fuzzy matching API to reuse similar cached results when exact match is missing.
+Key Concepts:
+    - Normalized cache keys derived from queries and endpoints
+    - TTL-based validity and index maintenance
+    - Fuzzy reuse of similar queries when exact match is absent
+    - Persistent per-endpoint entity string logs for downstream analysis
 
-Where it's used:
-- app.py now shows cache debug info (generated key, stats) and first tries exact cache;
-  on miss, it attempts fuzzy match (>= 0.8 similarity) before calling the API.
-- Sidebar displays cache statistics and basic management (cleanup, refresh, search, browse).
+Public API:
+    - `KnowledgeStore`: manage storage, retrieval, search, and cleanup
 
-Problems encountered:
-- Potential cache misses due to minor query ordering differences; addressed via normalization.
-- Occasional Streamlit watcher FileNotFoundError on __pycache__ during edits (benign; due to
-  file changes while watcher accesses compiled files). No runtime impact on caching.
+Inputs/Outputs:
+    - Inputs: Query dicts and endpoint strings, raw API responses, summaries
+    - Outputs: Cached JSON files and index metadata; optional entity JSONL logs
 
-Success/Failure and reasons:
-- Success: Exact-hit caching works and now matches more queries thanks to normalization.
-- Success: Fuzzy matching reduces redundant API calls for similar queries.
-- Success: Extended TTL keeps relevant answers available longer.
-- No failures found in lints; UI debug helps diagnose any remaining misses quickly.
+Dependencies:
+    - External: Standard library only (json, hashlib, datetime, pathlib)
+
+Usage:
+    >>> ks = KnowledgeStore()
+    >>> key = ks.store_response(query, endpoint, raw, summary)
+    >>> cached = ks.get_cached_response(query, endpoint)
 """
 
 import json

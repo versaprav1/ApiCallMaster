@@ -1,6 +1,34 @@
 """
-Authentication manager for WHINT Integration Cockpit API
-Handles Bearer token authentication and API key management
+Module: auth_manager
+
+Purpose:
+    Manage authentication for the WHINT Integration Cockpit API. Centralizes
+    bearer token and API key handling, header construction, lightweight
+    credential validation, and diagnostics.
+
+Key Concepts:
+    - Header construction for authenticated HTTP requests
+    - Cached credential validation to minimize network calls
+    - Simple diagnostics for missing/expired credentials
+
+Public API:
+    - `AuthManager`: Encapsulates credential storage, header creation, and
+      validation helpers.
+    - `create_from_environment` / `create_from_secrets`: Helpers to build an
+      instance from environment variables or app secrets.
+
+Inputs/Outputs:
+    - Inputs: `WHINT_API_X_API_KEY`, `WHINT_API_BEARER_TOKEN`, and optional
+      `WHINT_API_BASE_URL` env vars.
+    - Outputs: HTTP headers for requests; validation status and diagnostics.
+
+Dependencies:
+    - External: `requests` for a minimal validation call; `os`, `time`.
+
+Usage:
+    >>> mgr = AuthManager.create_from_environment()
+    >>> headers = mgr.get_headers()
+    >>> is_valid = mgr.validate_credentials()
 """
 
 import os

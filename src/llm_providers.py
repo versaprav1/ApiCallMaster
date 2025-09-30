@@ -1,6 +1,32 @@
 """
-LLM Provider Management System
-Supports multiple LLM providers with high context capabilities
+Module: llm_providers
+
+Purpose:
+    Centralize multi-provider LLM management including model catalogs, client
+    initialization, request routing, failover, chunking strategies, and cost/
+    speed trade-offs.
+
+Key Concepts:
+    - Provider-agnostic `LLMProviderManager` with a catalog of `ModelConfig`
+    - Dynamic client initialization based on environment configuration
+    - Fallback strategies and cycling across models to mitigate rate limits
+    - Chunking utilities aligned with model context sizes
+
+Public API:
+    - `LLMProvider`, `ModelConfig`, `ChunkingConfig`
+    - `LLMProviderManager`: core class for selection and generation
+
+Inputs/Outputs:
+    - Inputs: Provider API keys via environment; user/system prompts and options
+    - Outputs: Generated text; metadata about models, providers, and processing
+
+Dependencies:
+    - External: OpenAI, Google Gemini, Anthropic, Groq, OpenRouter, optional Ollama
+
+Usage:
+    >>> mgr = LLMProviderManager()
+    >>> model = mgr.get_best_model_for_task(estimated_tokens=5000)
+    >>> text = mgr.generate_response(model, "You are helpful.", "Hello!")
 """
 
 import json

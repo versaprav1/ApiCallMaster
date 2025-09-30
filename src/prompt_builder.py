@@ -102,9 +102,11 @@ def build_system_prompt_translation(
             "\nMinimal examples (structure only, adapt values to the user request):\n"
             "1) Search by name:\n"
             "{\n  \"query\": {\n    \"entity\": \"inventory\",\n    \"fields\": [\"name\", \"sender_name\", \"receiver_name\", \"description\", \"type\"],\n    \"where\": [{\n      \"option\": 1,\n      \"conditions\": [{\n        \"field\": {\n          \"name\": \"name\",\n          \"like\": \"Connect\"\n        }\n      }]\n    }],\n    \"limit\": 300,\n    \"offset\": 0\n  }\n}\n"
-            "2) SAP interfaces (type filter with in):\n"
+            "2) List ALL interfaces (no limit for complete results):\n"
+            "{\n  \"query\": {\n    \"entity\": \"inventory\",\n    \"fields\": [\"name\", \"sender_name\", \"receiver_name\", \"description\", \"type\"]\n  }\n}\n"
+            "3) SAP interfaces (type filter with in):\n"
             "{\n  \"query\": {\n    \"entity\": \"inventory\",\n    \"fields\": [\"name\", \"sender_name\", \"receiver_name\", \"description\", \"type\"],\n    \"where\": [{\n      \"option\": 1,\n      \"conditions\": [{\n        \"field\": {\n          \"name\": \"type\",\n          \"in\": [\"14\", \"15\", \"16\", \"17\", \"18\", \"19\", \"20\"]\n        }\n      }]\n    }],\n    \"limit\": 300\n  }\n}\n"
-            "3) Tasks with failed runs:\n"
+            "4) Tasks with failed runs:\n"
             "{\n  \"query\": {\n    \"entity\": \"task\",\n    \"fields\": [],\n    \"with\": [{\n      \"entity\": \"runs\",\n      \"where\": [{\n        \"option\": 1,\n        \"conditions\": [{\n          \"field\": {\n            \"name\": \"successful\",\n            \"eq\": \"false\"\n          }\n        }]\n      }]\n    }]\n  }\n}\n"
         )
 
@@ -142,7 +144,7 @@ def build_system_prompt_translation(
         "- Root key is \"query\" (for reads) or \"upsert\" (for writes)",
         "- Valid entity name and allowed operators",
         "- Appropriate routing type filters when the user implies a platform (SAP/MULE/AZURE/APIM)",
-        "- Reasonable limit/offset; avoid fetching everything by default",
+        "- Use limit only for specific searches; omit limit for 'all' or 'list all' requests",
     ]
 
     return "\n".join([s for s in sections if s is not None and len(str(s).strip()) > 0])

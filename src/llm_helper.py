@@ -1,5 +1,33 @@
 """
-Simplified LLM Helper for Multiple Providers
+Module: llm_helper
+
+Purpose:
+    Provide a lightweight abstraction over multiple LLM providers with a
+    consistent API for capability discovery and text generation. Chooses the
+    best available model by context length or preference and exposes helpers
+    for token estimation and chunking decisions.
+
+Key Concepts:
+    - Provider availability discovery via environment variables/import checks
+    - Model selection by context length or first-available heuristic
+    - Unified chat-completions interface across providers
+
+Public API:
+    - `get_available_providers`, `get_best_available_model`
+    - `generate_llm_response` (one-shot chat completion)
+    - `estimate_tokens`, `should_use_chunking`
+
+Inputs/Outputs:
+    - Inputs: Env vars like `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`,
+      `GROQ_API_KEY`, `OPENROUTER_API_KEY`.
+    - Outputs: Text responses from provider chat APIs.
+
+Dependencies:
+    - External: OpenAI, Google Gemini, Anthropic, Groq (optional), OpenRouter.
+
+Usage:
+    >>> model = get_best_available_model()
+    >>> text = generate_llm_response("Hello", system_prompt="You are helpful.", model=model)
 """
 
 import os
