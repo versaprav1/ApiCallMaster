@@ -9,6 +9,8 @@ st.set_page_config(
 import os
 import requests
 import json
+import traceback
+from datetime import datetime
 from typing import Dict, Any, Optional
 from openai import OpenAI
 import base64
@@ -20,6 +22,8 @@ from src.llm_providers import LLMProviderManager
 from dotenv import load_dotenv
 import re
 from src.prompt_builder import build_system_prompt_translation, build_system_prompt_synthesis
+from src.method_router import MethodRouter
+from src.response_logger import ResponseLogger
 from local_executor.loader import iter_records
 from local_executor.router import select_collection
 from local_executor.executor import execute_query
@@ -123,6 +127,10 @@ def initialize_session_state():
         st.session_state.vector_store = VectorKnowledgeStore()
     if 'llm_manager' not in st.session_state:
         st.session_state.llm_manager = LLMProviderManager()
+    if 'method_router' not in st.session_state:
+        st.session_state.method_router = MethodRouter(st.session_state.credentials.get('openai_key', ''))
+    if 'response_logger' not in st.session_state:
+        st.session_state.response_logger = ResponseLogger()
 
 def validate_credentials(api_url: Optional[str], api_key: Optional[str], username: Optional[str], password: Optional[str]) -> tuple[bool, str]:
     """Test API credentials with detailed error reporting"""
@@ -1136,6 +1144,95 @@ def generate_search_response(cache: Dict[str, Any], user_question: str) -> str:
     except Exception as e:
         return f"Error generating search response: {str(e)}\n\nFallback:\n{cache.get('processed_summary', 'No analysis available')}"
 
+def show_method_health():
+    """Display method health status"""
+    st.markdown("---")
+    st.markdown("## 🔧 Method Health Status")
+    
+    try:
+        health_status = st.session_state.method_router.get_health_status()
+        
+        st.json(health_status)
+        
+        # Show individual method status
+        for method, status in health_status.get("method_status", {}).items():
+            if status.get("status") == "healthy":
+                st.success(f"✅ {method}: {status.get('status', 'unknown')}")
+            elif status.get("status") == "error":
+                st.error(f"❌ {method}: {status.get('error', 'unknown error')}")
+            else:
+                st.info(f"ℹ️ {method}: {status.get('status', 'unknown')}")
+                
+    except Exception as e:
+        st.error(f"Failed to get health status: {str(e)}")
+
+def show_response_logs():
+    """Display response logs with statistics"""
+    st.markdown("---")
+    st.markdown("## 📊 Response Logs & Statistics")
+    
+    try:
+        # Get statistics
+        stats = st.session_state.response_logger.get_statistics()
+        
+        # Display statistics
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("Total Responses", stats.get("total_logs", 0))
+        with col2:
+            st.metric("Success", stats.get("success_count", 0))
+        with col3:
+            st.metric("Errors", stats.get("error_count", 0))
+        with col4:
+            success_rate = stats.get("success_rate", 0) * 100
+            st.metric("Success Rate", f"{success_rate:.1f}%")
+        
+        # Method usage
+        st.markdown("### Method Usage")
+        method_usage = stats.get("method_usage", {})
+        if method_usage:
+            st.bar_chart(method_usage)
+        else:
+            st.info("No method usage data yet")
+        
+        # Recent logs
+        st.markdown("### Recent Responses")
+        log_filter = st.selectbox("Filter by status", ["all", "success", "error", "partial"])
+        
+        if log_filter == "all":
+            recent_logs = st.session_state.response_logger.get_recent_logs(limit=10)
+        else:
+            recent_logs = st.session_state.response_logger.get_recent_logs(limit=10, status=log_filter)
+        
+        if recent_logs:
+            for i, log in enumerate(recent_logs):
+                status_icon = "✅" if log["status"] == "success" else "❌" if log["status"] == "error" else "⚠️"
+                with st.expander(f"{status_icon} {log['question'][:80]}...", expanded=False):
+                    st.markdown(f"**Status:** {log['status']}")
+                    st.markdown(f"**Method:** {log['method_used']}")
+                    st.markdown(f"**Model:** {log.get('model_used', 'N/A')}")
+                    st.markdown(f"**Data Source:** {log.get('data_source', 'N/A')}")
+                    st.markdown(f"**Execution Time:** {log.get('execution_time_ms', 0):.2f}ms")
+                    st.markdown(f"**Timestamp:** {log['timestamp']}")
+                    
+                    if log['status'] == 'error':
+                        st.error(f"**Error:** {log.get('error_message', 'Unknown error')}")
+                    else:
+                        st.markdown(f"**Answer:** {log['answer'][:200]}...")
+        else:
+            st.info("No logs found")
+        
+        # Export logs
+        st.markdown("### Export Logs")
+        if st.button("Export Today's Logs"):
+            today = datetime.now().strftime("%Y-%m-%d")
+            export_file = f"response_logs_export_{today}.jsonl"
+            st.session_state.response_logger.export_logs(export_file, date=today)
+            st.success(f"Logs exported to {export_file}")
+                
+    except Exception as e:
+        st.error(f"Failed to display response logs: {str(e)}")
+
 def chat_page():
     """Display main chat interface"""
     st.title("🔍 WHINT API AI Assistant")
@@ -1146,7 +1243,7 @@ def chat_page():
         local_file = ""
         duckdb_path = ""
         if source == "Local JSON File":
-            default_local = str(Path("ApiCallMaster/23-09-2025.json").resolve())
+            default_local = str(Path("23-09-2025.json").resolve())
             local_file = st.text_input("Local JSON path", value=default_local, help="Path to large JSON file to query")
         elif source == "Local Engine (DuckDB)":
             default_duckdb = str(Path("duckdb_engine/wic.duckdb").resolve())
@@ -1157,6 +1254,14 @@ def chat_page():
     with st.sidebar:
         st.markdown("### Connection Status")
         st.success("✅ Connected")
+        
+        # Method health check
+        if st.button("🔧 Check Method Health"):
+            show_method_health()
+        
+        # Response logs
+        if st.button("📊 View Response Logs"):
+            show_response_logs()
         
         # Show current connection details
         creds = st.session_state.get('credentials', {})
@@ -1383,8 +1488,145 @@ def chat_page():
                 st.error(f"No API key found for the selected model's provider. Please add the API key in your credentials to use this model.")
                 return
             with st.spinner("Processing your question..."):
-                # Step 1: Create API query
-                st.info("🔍 Analyzing your question and creating API query...")
+                # Step 1: Route query to appropriate method
+                st.info("🔍 Analyzing your question and routing to best method...")
+                
+                # Initialize method router
+                method_router = MethodRouter(st.session_state.credentials.get('openai_key', ''))
+                
+                # Route the query
+                routing_result = method_router.route_query(user_question)
+                method_name = routing_result["method_name"]
+                method_params = routing_result["method_params"]
+                routing_info = routing_result["routing_info"]
+                
+                # Show routing information
+                with st.expander("🔀 Query Routing", expanded=False):
+                    st.json({
+                        "selected_method": method_name,
+                        "requires_graph": routing_info["intent"].get("requires_graph", False),
+                        "query_type": routing_info["intent"].get("query_type", "api"),
+                        "graph_seeds": routing_info["intent"].get("graph_seeds", []),
+                        "enabled_methods": routing_info["enabled_methods"]
+                    })
+                
+                # Handle graph_rag method
+                if method_name == "graph_rag":
+                    st.info("🕸️ Using Graph RAG for relationship analysis...")
+                    start_time = datetime.now()
+                    try:
+                        # Load data for graph processing
+                        if source == "Local Engine (DuckDB)":
+                            duckdb_executor = DuckDBExecutor(duckdb_path)
+                            data = duckdb_executor.get_all_data()
+                        elif source == "Local JSON File":
+                            # Load local JSON data
+                            try:
+                                with open(local_file, 'r', encoding='utf-8') as f:
+                                    data = json.load(f)
+                            except Exception as e:
+                                st.error(f"Failed to load local JSON file: {str(e)}")
+                                # Log the error
+                                st.session_state.response_logger.log_response(
+                                    question=user_question,
+                                    answer="",
+                                    status="error",
+                                    method_used="graph_rag",
+                                    model_used=selected_model,
+                                    data_source=source,
+                                    error_message=f"Failed to load local JSON file: {str(e)}",
+                                    error_type="FileLoadError"
+                                )
+                                return
+                        else:  # API
+                            # Create API query for graph processing
+                            api_query = create_api_query(user_question, st.session_state.selected_model)
+                            if api_query:
+                                api_endpoint = determine_api_endpoint(api_query, st.session_state.credentials['api_url'])
+                                data = execute_api_query(api_query, st.session_state.credentials)
+                            else:
+                                st.error("Failed to create API query for graph processing.")
+                                # Log the error
+                                st.session_state.response_logger.log_response(
+                                    question=user_question,
+                                    answer="",
+                                    status="error",
+                                    method_used="graph_rag",
+                                    model_used=selected_model,
+                                    data_source=source,
+                                    error_message="Failed to create API query for graph processing",
+                                    error_type="QueryCreationError"
+                                )
+                                return
+                        
+                        # Execute graph_rag
+                        method_params["data"] = data
+                        result, meta = method_router.execute_method(method_name, method_params)
+                        
+                        # Calculate execution time
+                        execution_time = (datetime.now() - start_time).total_seconds() * 1000
+                        
+                        # Log successful response
+                        st.session_state.response_logger.log_response(
+                            question=user_question,
+                            answer=result,
+                            status="success",
+                            method_used="graph_rag",
+                            model_used=selected_model,
+                            data_source=source,
+                            intent=routing_info["intent"].get("query_type"),
+                            requires_graph=routing_info["intent"].get("requires_graph", False),
+                            query_type=routing_info["intent"].get("query_type"),
+                            graph_seeds=routing_info["intent"].get("graph_seeds", []),
+                            endpoint=meta.get("backend"),
+                            execution_time_ms=execution_time,
+                            metadata={
+                                "backend": meta.get("backend"),
+                                "seeds_used": meta.get("seeds", []),
+                                "sender_receiver": meta.get("sender_receiver")
+                            }
+                        )
+                        
+                        st.markdown("### Answer (from Graph RAG)")
+                        st.markdown(result)
+                        
+                        with st.expander("Graph Analysis Details"):
+                            st.json({
+                                "method": meta.get("method"),
+                                "backend": meta.get("backend"),
+                                "seeds_used": meta.get("seeds", []),
+                                "sender_receiver": meta.get("sender_receiver"),
+                                "execution_time_ms": execution_time
+                            })
+                        
+                        return
+                        
+                    except Exception as e:
+                        # Calculate execution time
+                        execution_time = (datetime.now() - start_time).total_seconds() * 1000
+                        
+                        # Log the error
+                        st.session_state.response_logger.log_response(
+                            question=user_question,
+                            answer="",
+                            status="error",
+                            method_used="graph_rag",
+                            model_used=selected_model,
+                            data_source=source,
+                            intent=routing_info["intent"].get("query_type"),
+                            requires_graph=routing_info["intent"].get("requires_graph", False),
+                            execution_time_ms=execution_time,
+                            error_message=str(e),
+                            error_type=type(e).__name__,
+                            error_traceback=traceback.format_exc()
+                        )
+                        
+                        st.error(f"Graph RAG failed: {str(e)}")
+                        st.info("🔄 Falling back to standard processing...")
+                
+                # For other methods, continue with standard processing
+                # Step 2: Create API query (fallback)
+                st.info("🔍 Creating API query...")
                 api_query = create_api_query(user_question, st.session_state.selected_model)
                 if api_query:
                     with st.expander("Generated API Query", expanded=False):
@@ -1425,11 +1667,13 @@ def chat_page():
                             st.info("🚀 Executing query against DuckDB (always fresh)...")
                         
                         try:
+                            start_time = datetime.now()
                             duckdb_executor = DuckDBExecutor(duckdb_path)
                             duckdb_response = duckdb_executor.execute_query(api_query)
                             
                             if duckdb_response and not duckdb_response.get('error'):
                                 analysis = analyze_response(user_question, duckdb_response, st.session_state.credentials.get('openai_key', ''))
+                                execution_time = (datetime.now() - start_time).total_seconds() * 1000
                                 
                                 # Store Q&A pair in vector database
                                 try:
@@ -1449,6 +1693,22 @@ def chat_page():
                                         st.success(f"📚 Q&A pair stored in vector database (ID: {qa_id})")
                                 except Exception as e:
                                     st.warning(f"⚠️ Could not store Q&A pair: {str(e)}")
+                                
+                                # Log the response
+                                st.session_state.response_logger.log_response(
+                                    question=user_question,
+                                    answer=analysis,
+                                    status="success",
+                                    method_used="duckdb",
+                                    model_used=selected_model,
+                                    data_source="duckdb",
+                                    intent=intent,
+                                    api_query=api_query,
+                                    endpoint=api_endpoint,
+                                    sql_query=diagnostics.get('translated_sql'),
+                                    response_data=duckdb_response,
+                                    execution_time_ms=execution_time
+                                )
                                 
                                 st.markdown("### Answer (from DuckDB)")
                                 st.markdown(analysis)

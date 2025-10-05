@@ -74,6 +74,7 @@ dependencies = [
     { name = "duckdb" },
     { name = "google-genai" },
     { name = "groq" },
+    { name = "neo4j" },
     { name = "openai" },
     { name = "pandas" },
     { name = "pyarrow" },
@@ -90,6 +91,7 @@ requires-dist = [
     { name = "duckdb", specifier = ">=1.4.0" },
     { name = "google-genai", specifier = ">=1.24.0" },
     { name = "groq", specifier = ">=0.29.0" },
+    { name = "neo4j", specifier = ">=5.22.0" },
     { name = "openai", specifier = ">=1.91.0" },
     { name = "pandas", specifier = ">=2.3.0" },
     { name = "pyarrow", specifier = ">=20.0.0" },
@@ -986,6 +988,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/56/e5/0b875d29e2a4d112c58fef6aac2ed3a73bbdd4d8d0dce722fd154357248a/narwhals-1.44.0.tar.gz", hash = "sha256:8cf0616d4f6f21225b3b56fcde96ccab6d05023561a0f162402aa9b8c33ad31d", size = 499250, upload-time = "2025-06-23T08:28:08.653Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ff/fb/12f4a971467aac3cb7cbccbbfca5d0f05e23722068112c1ac4a393613ebe/narwhals-1.44.0-py3-none-any.whl", hash = "sha256:a170ea0bab4cf1f323d9f8bf17f2d7042c3d73802bea321996b39bf075d57de5", size = 365240, upload-time = "2025-06-23T08:28:06.314Z" },
+]
+
+[[package]]
+name = "neo4j"
+version = "6.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pytz" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7a/8f/22ddbaf7928e9ab7f20581fe10c616db0832a6bbb06ba3f9e0d4e32721dc/neo4j-6.0.0.tar.gz", hash = "sha256:d49bbf0d5047fbfa495da7fc62e869e728e29bebb01140ec32ac0c1aeb56b9db", size = 239954, upload-time = "2025-09-30T11:23:49.1Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/96/de/51209c1d47bc4b2384d9e698d4f8a23eb0f24417312e067185f9e2ed12b2/neo4j-6.0.0-py3-none-any.whl", hash = "sha256:708bf2ad34d470fe56f7e8d27164d5a44c6aa9345de28f0356c83040dd75e0f4", size = 325612, upload-time = "2025-09-30T11:23:47.082Z" },
 ]
 
 [[package]]

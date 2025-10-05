@@ -2,9 +2,9 @@ import json
 import re
 from typing import Dict, List, Any, Optional
 from openai import OpenAI
-from query_builder import QueryBuilder
-from inventory_types import INVENTORY_TYPES
-from prompt_builder import build_system_prompt_translation
+from src.query_builder import QueryBuilder
+from src.inventory_types import INVENTORY_TYPES
+from src.prompt_builder import build_system_prompt_translation
 
 class NLPProcessor:
     """Natural Language Processing for WHINT API queries"""
@@ -54,6 +54,58 @@ class NLPProcessor:
         
         # Fallback to rule-based translation
         return self._rule_based_translation(natural_query)
+    
+    def analyze_query_intent(self, natural_query: str) -> Dict[str, Any]:
+        """Analyze query to determine if it requires graph processing"""
+        query_lower = natural_query.lower()
+        
+        # Graph-worthy patterns
+        graph_patterns = [
+            # Relationship patterns
+            r'\b(?:which|what)\s+(?:systems?|interfaces?)\s+(?:send|sends|sending)\s+(?:to|data\s+to)\b',
+            r'\b(?:which|what)\s+(?:systems?|interfaces?)\s+(?:receive|receives|receiving)\s+(?:from|data\s+from)\b',
+            r'\b(?:systems?|interfaces?)\s+(?:that|which)\s+(?:send|sends|sending)\s+(?:to|data\s+to)\b',
+            r'\b(?:systems?|interfaces?)\s+(?:that|which)\s+(?:receive|receives|receiving)\s+(?:from|data\s+from)\b',
+            
+            # Path/connection patterns
+            r'\b(?:shortest\s+)?path\s+(?:from|between)\b',
+            r'\b(?:route|routing|connection)\s+(?:from|between)\b',
+            r'\b(?:how\s+does|how\s+do)\s+\w+\s+(?:connect|link|relate)\s+(?:to|with)\b',
+            r'\b(?:connect|connected|connection|links?|linking)\s+(?:to|with|between)\b',
+            
+            # Neighborhood/related patterns
+            r'\b(?:neighbors?|neighbourhood|related\s+to|associated\s+with)\b',
+            r'\b(?:what\s+)?(?:systems?|interfaces?)\s+(?:are\s+)?(?:connected|linked|related)\s+(?:to|with)\b',
+            r'\b(?:dependencies?|depends?\s+on|depends?\s+upon)\b',
+            
+            # Multi-hop patterns
+            r'\b(?:through|via|passing\s+through)\b',
+            r'\b(?:intermediate|middle|stepping\s+stone)\b',
+            
+            # Data flow patterns
+            r'\b(?:data\s+flow|information\s+flow|message\s+flow)\b',
+            r'\b(?:sender|source|origin)\s+(?:and|to)\s+(?:receiver|destination|target)\b',
+        ]
+        
+        # Check for graph patterns
+        requires_graph = any(re.search(pattern, query_lower) for pattern in graph_patterns)
+        
+        # Extract graph seeds (system/interface names)
+        graph_seeds = self._extract_graph_seeds(natural_query)
+        
+        # Extract sender/receiver pairs for path queries
+        sender_receiver = self._extract_sender_receiver(natural_query)
+        
+        # Determine query type
+        query_type = "graph" if requires_graph else "api"
+        
+        return {
+            "requires_graph": requires_graph,
+            "query_type": query_type,
+            "graph_seeds": graph_seeds,
+            "sender_receiver": sender_receiver,
+            "original_query": natural_query
+        }
     
     def _llm_based_translation(self, natural_query: str) -> Optional[Dict[str, Any]]:
         """Use LLM to translate natural language to API query"""
@@ -336,6 +388,59 @@ class NLPProcessor:
             suggestions.append("You can limit results with phrases like 'first 10' or 'limit 50'")
         
         return suggestions
+    
+    def _extract_graph_seeds(self, query: str) -> List[str]:
+        """Extract system/interface names that could be graph seeds"""
+        seeds = []
+        
+        # Look for quoted names
+        quoted_pattern = r'"([^"]+)"'
+        quoted_matches = re.findall(quoted_pattern, query)
+        seeds.extend(quoted_matches)
+        
+        # Look for TitleCase or UPPERCASE words (likely system names)
+        titlecase_pattern = r'\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b'
+        titlecase_matches = re.findall(titlecase_pattern, query)
+        seeds.extend(titlecase_matches)
+        
+        # Look for common system patterns
+        system_patterns = [
+            r'\b(SAP\s+\w+)\b',
+            r'\b(Salesforce\s+\w*)\b',
+            r'\b(SharePoint\s+\w*)\b',
+            r'\b(Azure\s+\w*)\b',
+            r'\b(AWS\s+\w*)\b',
+            r'\b(API\s+\w*)\b',
+        ]
+        
+        for pattern in system_patterns:
+            matches = re.findall(pattern, query, re.IGNORECASE)
+            seeds.extend(matches)
+        
+        # Remove duplicates and empty strings
+        return list(set([s.strip() for s in seeds if s.strip()]))
+    
+    def _extract_sender_receiver(self, query: str) -> Optional[Dict[str, str]]:
+        """Extract sender and receiver pairs for path queries"""
+        query_lower = query.lower()
+        
+        # Patterns for sender-receiver extraction
+        patterns = [
+            r'(?:from|sender)\s+["\']?([^"\']+)["\']?\s+(?:to|receiver)\s+["\']?([^"\']+)["\']?',
+            r'(?:path|route|connection)\s+(?:from|between)\s+["\']?([^"\']+)["\']?\s+(?:to|and)\s+["\']?([^"\']+)["\']?',
+            r'["\']?([^"\']+)["\']?\s+(?:to|and)\s+["\']?([^"\']+)["\']?',
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, query_lower)
+            if match:
+                sender, receiver = match.groups()
+                return {
+                    "sender": sender.strip(),
+                    "receiver": receiver.strip()
+                }
+        
+        return None
     
     def generate_example_queries(self) -> List[Dict[str, str]]:
         """Generate example natural language queries"""
