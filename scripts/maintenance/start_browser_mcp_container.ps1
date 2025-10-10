@@ -99,8 +99,9 @@ $cmd = @(
     "--user", "root",
     "-v", "$($DataDirResolved):/data",
     "--env-file", $EnvFileResolved,
+    "--entrypoint", "tail",
     $ImageName,
-    "tail", "-f", "/dev/null"
+    "-f", "/dev/null"
 )
 
 Write-Host "Command:" -ForegroundColor Gray

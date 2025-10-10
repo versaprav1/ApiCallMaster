@@ -21,7 +21,6 @@ import json
 import uuid
 from typing import Dict, Any, Optional, List
 from enum import Enum
-import subprocess
 import sys
 
 
@@ -85,41 +84,58 @@ class BrowserUseMCPClient:
         else:  # LOCAL
             cmd = self.local_command
         
-        # Start process
-        self.process = subprocess.Popen(
-            cmd,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            bufsize=1
+        # Start process using asyncio (proper Windows support)
+        self.process = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
         )
         
-        # Create async streams
-        loop = asyncio.get_event_loop()
-        self.reader = asyncio.StreamReader(loop=loop)
-        reader_protocol = asyncio.StreamReaderProtocol(self.reader)
-        
-        # Connect streams to process
-        await loop.connect_read_pipe(lambda: reader_protocol, self.process.stdout)
-        
-        self.writer = asyncio.StreamWriter(
-            self.process.stdin,
-            reader_protocol,
-            None,
-            loop
-        )
+        # Get streams directly from process
+        self.reader = self.process.stdout
+        self.writer = self.process.stdin
         
         # Start reading responses
         self._read_task = asyncio.create_task(self._read_responses())
         
-        # Wait for initialization (MCP server may send initialization messages)
+        # Wait for server to be ready
         await asyncio.sleep(1)
         
+        # MCP initialization handshake
+        try:
+            init_result = await self.call_method("initialize", {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {
+                    "name": "browser-mcp-client",
+                    "version": "1.0.0"
+                }
+            })
+        except Exception as e:
+            # Some MCP servers don't require initialize, continue anyway
+            pass
+        
+        # Send initialized notification (no response expected)
+        try:
+            await self.send_notification("notifications/initialized", {})
+        except:
+            pass
+        
         # List available tools
-        tools_result = await self.call_method("tools/list", {})
-        if tools_result and "tools" in tools_result:
-            self.tools = tools_result["tools"]
+        try:
+            tools_result = await self.call_method("tools/list", {})
+            if tools_result and "tools" in tools_result:
+                self.tools = tools_result["tools"]
+        except Exception as e:
+            # Fallback: try without params or different format
+            try:
+                tools_result = await self.call_method("tools/list", None)
+                if tools_result and "tools" in tools_result:
+                    self.tools = tools_result["tools"]
+            except:
+                # Server may expose tools differently, continue with empty list
+                pass
         
         return {
             "mode": self.mode.value,
@@ -136,7 +152,9 @@ class BrowserUseMCPClient:
                     break
                 
                 try:
-                    response = json.loads(line.decode() if isinstance(line, bytes) else line)
+                    # Decode bytes to string
+                    line_str = line.decode('utf-8') if isinstance(line, bytes) else line
+                    response = json.loads(line_str)
                     
                     # Handle response
                     if "id" in response and response["id"] in self.pending_requests:
@@ -147,15 +165,40 @@ class BrowserUseMCPClient:
                             future.set_result(response.get("result"))
                     
                 except json.JSONDecodeError:
-                    # Skip non-JSON lines (e.g., debug output)
+                    # Skip non-JSON lines (e.g., debug output, telemetry)
+                    # Uncomment for debugging: print(f"Non-JSON line: {line_str[:100]}", file=sys.stderr)
                     continue
                 except Exception as e:
                     print(f"Error processing response: {e}", file=sys.stderr)
+                    print(f"Line was: {line_str[:200]}", file=sys.stderr)
         
         except Exception as e:
             print(f"Error in read loop: {e}", file=sys.stderr)
     
-    async def call_method(self, method: str, params: Dict[str, Any]) -> Any:
+    async def send_notification(self, method: str, params: Any) -> None:
+        """
+        Send a JSON-RPC notification (no response expected).
+        
+        Args:
+            method: JSON-RPC method name
+            params: Method parameters
+        """
+        if not self.writer:
+            raise RuntimeError("Client not initialized. Call initialize() first.")
+        
+        # Build JSON-RPC notification (no id field)
+        notification = {
+            "jsonrpc": "2.0",
+            "method": method,
+            "params": params
+        }
+        
+        # Send notification
+        notification_line = json.dumps(notification) + "\n"
+        self.writer.write(notification_line.encode('utf-8'))
+        await self.writer.drain()
+    
+    async def call_method(self, method: str, params: Any) -> Any:
         """
         Call a JSON-RPC method on the MCP server.
         
@@ -177,17 +220,20 @@ class BrowserUseMCPClient:
         request = {
             "jsonrpc": "2.0",
             "id": request_id,
-            "method": method,
-            "params": params
+            "method": method
         }
+        
+        # Only add params if not None
+        if params is not None:
+            request["params"] = params
         
         # Create future for response
         future = asyncio.Future()
         self.pending_requests[request_id] = future
         
-        # Send request
+        # Send request (encode to bytes for binary stream)
         request_line = json.dumps(request) + "\n"
-        self.writer.write(request_line.encode())
+        self.writer.write(request_line.encode('utf-8'))
         await self.writer.drain()
         
         # Wait for response (with timeout)
@@ -312,19 +358,20 @@ class BrowserUseMCPClient:
         
         # Close writer
         if self.writer:
-            self.writer.close()
             try:
+                self.writer.close()
                 await self.writer.wait_closed()
             except:
                 pass
         
         # Terminate process
         if self.process:
-            self.process.terminate()
             try:
-                self.process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
+                self.process.terminate()
+                await asyncio.wait_for(self.process.wait(), timeout=5)
+            except asyncio.TimeoutError:
                 self.process.kill()
+                await self.process.wait()
     
     def __repr__(self):
         return f"BrowserUseMCPClient(mode={self.mode.value}, container={self.docker_container})"

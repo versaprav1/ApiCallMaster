@@ -15,12 +15,25 @@ How it fits into the system:
 
 import streamlit as st
 import asyncio
+import sys
 from typing import Dict, Any, Optional
 from datetime import datetime
 import json
 import base64
 
 from src.browser_mcp_client import BrowserUseMCPClient
+
+
+def _run_async(coro):
+    """Helper to run async code in Streamlit with proper event loop."""
+    if 'browser_event_loop' in st.session_state and st.session_state.browser_event_loop:
+        loop = st.session_state.browser_event_loop
+        return loop.run_until_complete(coro)
+    else:
+        # Fallback for operations before connection
+        if sys.platform == "win32":
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+        return asyncio.run(coro)
 
 
 def browser_automation_page():
@@ -36,6 +49,7 @@ def browser_automation_page():
         if 'browser_client' not in st.session_state:
             st.session_state.browser_client = None
             st.session_state.browser_connected = False
+            st.session_state.browser_event_loop = None
         
         # Connection controls
         col1, col2 = st.columns(2)
@@ -43,27 +57,48 @@ def browser_automation_page():
             if st.button("🔌 Connect", disabled=st.session_state.browser_connected):
                 with st.spinner("Connecting to browser..."):
                     try:
-                        client = BrowserUseMCPClient(
-                            mode="docker",
-                            docker_container="browseruse-mcp"
-                        )
-                        result = asyncio.run(client.initialize())
-                        st.session_state.browser_client = client
-                        st.session_state.browser_connected = True
-                        st.success(f"✅ Connected! {result['tools_available']} tools available")
-                        st.rerun()
+                        # On Windows, we need to use SelectorEventLoop for subprocess support
+                        # MUST set policy BEFORE creating the loop
+                        if sys.platform == "win32":
+                            policy = asyncio.WindowsSelectorEventLoopPolicy()
+                            asyncio.set_event_loop_policy(policy)
+                            loop = policy.new_event_loop()
+                        else:
+                            loop = asyncio.new_event_loop()
+                        
+                        asyncio.set_event_loop(loop)
+                        
+                        try:
+                            client = BrowserUseMCPClient(
+                                mode="docker",
+                                docker_container="browseruse-mcp"
+                            )
+                            result = loop.run_until_complete(client.initialize())
+                            st.session_state.browser_client = client
+                            st.session_state.browser_connected = True
+                            st.session_state.browser_event_loop = loop
+                            st.success(f"✅ Connected! {result['tools_available']} tools available")
+                            st.rerun()
+                        finally:
+                            # Don't close the loop as the client needs it
+                            pass
+                    except ImportError:
+                        st.error("Please install nest-asyncio: pip install nest-asyncio")
                     except Exception as e:
                         st.error(f"Failed to connect: {str(e)}")
+                        import traceback
+                        st.error(traceback.format_exc())
         
         with col2:
             if st.button("🔌 Disconnect", disabled=not st.session_state.browser_connected):
                 if st.session_state.browser_client:
                     try:
-                        asyncio.run(st.session_state.browser_client.close())
+                        _run_async(st.session_state.browser_client.close())
                     except:
                         pass
                     st.session_state.browser_client = None
                     st.session_state.browser_connected = False
+                    st.session_state.browser_event_loop = None
                     st.success("Disconnected")
                     st.rerun()
         
@@ -141,7 +176,7 @@ def browser_automation_page():
             with st.spinner("🤖 Agent is working on your task..."):
                 start_time = datetime.now()
                 try:
-                    result = asyncio.run(
+                    result = _run_async(
                         st.session_state.browser_client.run_agent_task(task)
                     )
                     duration = (datetime.now() - start_time).total_seconds()
@@ -182,14 +217,14 @@ def browser_automation_page():
         with col2:
             if st.button("🌐 Navigate"):
                 try:
-                    result = asyncio.run(st.session_state.browser_client.navigate(url))
+                    result = _run_async(st.session_state.browser_client.navigate(url))
                     st.success(f"✅ Navigated to {url}")
                 except Exception as e:
                     st.error(f"Failed: {str(e)}")
         with col3:
             if st.button("⬅️ Back"):
                 try:
-                    result = asyncio.run(st.session_state.browser_client.go_back())
+                    result = _run_async(st.session_state.browser_client.go_back())
                     st.success("✅ Went back")
                 except Exception as e:
                     st.error(f"Failed: {str(e)}")
@@ -206,7 +241,7 @@ def browser_automation_page():
             if st.button("🖱️ Click"):
                 if click_selector:
                     try:
-                        result = asyncio.run(st.session_state.browser_client.click(click_selector))
+                        result = _run_async(st.session_state.browser_client.click(click_selector))
                         st.success(f"✅ Clicked {click_selector}")
                     except Exception as e:
                         st.error(f"Failed: {str(e)}")
@@ -218,7 +253,7 @@ def browser_automation_page():
             if st.button("⌨️ Type"):
                 if type_selector and type_text:
                     try:
-                        result = asyncio.run(
+                        result = _run_async(
                             st.session_state.browser_client.type_text(type_selector, type_text)
                         )
                         st.success(f"✅ Typed into {type_selector}")
@@ -235,7 +270,7 @@ def browser_automation_page():
         )
         if st.button("📄 Extract Content"):
             try:
-                result = asyncio.run(
+                result = _run_async(
                     st.session_state.browser_client.extract_content(
                         extract_selector if extract_selector else None
                     )
@@ -258,7 +293,7 @@ def browser_automation_page():
         with col3:
             if st.button("⬇️ Scroll"):
                 try:
-                    result = asyncio.run(
+                    result = _run_async(
                         st.session_state.browser_client.scroll(scroll_direction, scroll_amount)
                     )
                     st.success(f"✅ Scrolled {scroll_direction} {scroll_amount}px")
@@ -272,7 +307,7 @@ def browser_automation_page():
         if st.button("🔄 Refresh State"):
             try:
                 with st.spinner("Getting browser state..."):
-                    state = asyncio.run(st.session_state.browser_client.get_state())
+                    state = _run_async(st.session_state.browser_client.get_state())
                     st.session_state.browser_state = state
                     st.success("✅ State refreshed")
             except Exception as e:
@@ -305,7 +340,7 @@ def browser_automation_page():
                 st.text_area("", value=str(state.get('dom', 'N/A')), height=400, key="dom_display")
             
             # Tabs
-            tabs = asyncio.run(st.session_state.browser_client.list_tabs())
+            tabs = _run_async(st.session_state.browser_client.list_tabs())
             if tabs:
                 with st.expander(f"📑 Open Tabs ({len(tabs)})"):
                     for i, tab in enumerate(tabs):
@@ -315,20 +350,20 @@ def browser_automation_page():
                         with col2:
                             if st.button("Switch", key=f"switch_tab_{i}"):
                                 try:
-                                    asyncio.run(st.session_state.browser_client.switch_tab(tab['id']))
+                                    _run_async(st.session_state.browser_client.switch_tab(tab['id']))
                                     st.success("Switched!")
                                 except Exception as e:
                                     st.error(f"Failed: {e}")
                         with col3:
                             if st.button("Close", key=f"close_tab_{i}"):
                                 try:
-                                    asyncio.run(st.session_state.browser_client.close_tab(tab['id']))
+                                    _run_async(st.session_state.browser_client.close_tab(tab['id']))
                                     st.success("Closed!")
                                 except Exception as e:
                                     st.error(f"Failed: {e}")
             
             # Sessions
-            sessions = asyncio.run(st.session_state.browser_client.list_sessions())
+            sessions = _run_async(st.session_state.browser_client.list_sessions())
             if sessions:
                 with st.expander(f"🖥️ Browser Sessions ({len(sessions)})"):
                     for i, session in enumerate(sessions):
@@ -338,7 +373,7 @@ def browser_automation_page():
                         with col2:
                             if st.button("Close", key=f"close_session_{i}"):
                                 try:
-                                    asyncio.run(
+                                    _run_async(
                                         st.session_state.browser_client.close_session(session['id'])
                                     )
                                     st.success("Closed!")
@@ -368,7 +403,7 @@ def cleanup_browser_client():
     """Close browser client on app shutdown."""
     if 'browser_client' in st.session_state and st.session_state.browser_client:
         try:
-            asyncio.run(st.session_state.browser_client.close())
+            _run_async(st.session_state.browser_client.close())
         except:
             pass
 
