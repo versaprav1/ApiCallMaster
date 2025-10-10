@@ -1941,6 +1941,147 @@ def show_similarity_search():
         st.session_state.show_similarity_search = False
         st.rerun()
 
+def interfaces_objects_matrix_page():
+    """Display Interfaces → Objects Matrix"""
+    st.title("🔍 Interfaces → Objects Matrix")
+    st.markdown("Analyze which objects (sender, receiver, tags, metadata, properties) are present in each interface.")
+    
+    # Source selection
+    source = st.radio("Data Source", ["Local Engine (DuckDB)", "Local JSON File"], horizontal=True, key="matrix_source")
+    
+    if source == "Local Engine (DuckDB)":
+        duckdb_path = st.text_input("DuckDB database path", value="duckdb_engine/wic.duckdb", key="matrix_duckdb_path")
+        
+        # Controls
+        col1, col2, col3 = st.columns([2, 2, 1])
+        with col1:
+            detail_limit = st.selectbox("Detail rows limit", [50, 100, 500, 1000, "All"], index=0, key="matrix_detail_limit")
+        with col2:
+            show_presence = st.checkbox("Show full presence matrix", value=False, key="matrix_show_presence")
+        with col3:
+            if st.button("Refresh", key="matrix_refresh"):
+                st.cache_data.clear()
+        
+        if st.button("Load Matrix", key="matrix_load"):
+            with st.spinner("Loading interfaces-objects matrix..."):
+                try:
+                    executor = DuckDBExecutor(duckdb_path)
+                    limit_val = None if detail_limit == "All" else int(detail_limit)
+                    
+                    @st.cache_data(ttl=300)
+                    def get_cached_matrix(db_path, limit):
+                        exec_inst = DuckDBExecutor(db_path)
+                        return exec_inst.get_interfaces_objects_matrix(limit=limit)
+                    
+                    matrix_data = get_cached_matrix(duckdb_path, limit_val)
+                    
+                    if "error" in matrix_data and matrix_data["error"]:
+                        st.error(f"Error: {matrix_data['error']}")
+                        return
+                    
+                    # Summary metrics
+                    st.markdown("### 📊 Summary")
+                    summary = matrix_data.get("summary", {})
+                    
+                    col1, col2, col3, col4, col5, col6 = st.columns(6)
+                    with col1:
+                        st.metric("Total Interfaces", summary.get("total_interfaces", 0))
+                    with col2:
+                        st.metric("With Sender", summary.get("interfaces_with_sender", 0))
+                    with col3:
+                        st.metric("With Receiver", summary.get("interfaces_with_receiver", 0))
+                    with col4:
+                        st.metric("With Tags", summary.get("interfaces_with_tags", 0))
+                    with col5:
+                        st.metric("With Metadata", summary.get("interfaces_with_metadata", 0))
+                    with col6:
+                        st.metric("With Properties", summary.get("interfaces_with_properties", 0))
+                    
+                    # Coverage percentages
+                    total = summary.get("total_interfaces", 1)
+                    st.markdown("### 📈 Coverage")
+                    col1, col2, col3, col4, col5 = st.columns(5)
+                    with col1:
+                        pct = (summary.get("interfaces_with_sender", 0) / total) * 100
+                        st.progress(pct / 100, text=f"Sender: {pct:.1f}%")
+                    with col2:
+                        pct = (summary.get("interfaces_with_receiver", 0) / total) * 100
+                        st.progress(pct / 100, text=f"Receiver: {pct:.1f}%")
+                    with col3:
+                        pct = (summary.get("interfaces_with_tags", 0) / total) * 100
+                        st.progress(pct / 100, text=f"Tags: {pct:.1f}%")
+                    with col4:
+                        pct = (summary.get("interfaces_with_metadata", 0) / total) * 100
+                        st.progress(pct / 100, text=f"Metadata: {pct:.1f}%")
+                    with col5:
+                        pct = (summary.get("interfaces_with_properties", 0) / total) * 100
+                        st.progress(pct / 100, text=f"Properties: {pct:.1f}%")
+                    
+                    # Detailed view
+                    st.markdown("### 📋 Interfaces with Objects Present")
+                    detailed = matrix_data.get("detailed", [])
+                    
+                    if detailed:
+                        import pandas as pd
+                        df_detailed = pd.DataFrame(detailed)
+                        
+                        # Add download button
+                        csv = df_detailed.to_csv(index=False).encode('utf-8')
+                        st.download_button(
+                            label="Download as CSV",
+                            data=csv,
+                            file_name="interfaces_objects_detailed.csv",
+                            mime="text/csv",
+                            key="matrix_download_detailed"
+                        )
+                        
+                        st.dataframe(
+                            df_detailed,
+                            use_container_width=True,
+                            height=400
+                        )
+                        
+                        st.caption(f"Showing {len(detailed)} interfaces with at least one object present")
+                    else:
+                        st.info("No interfaces with objects found.")
+                    
+                    # Full presence matrix (optional)
+                    if show_presence:
+                        st.markdown("### 🔍 Full Presence Matrix")
+                        presence = matrix_data.get("presence_matrix", [])
+                        
+                        if presence:
+                            import pandas as pd
+                            df_presence = pd.DataFrame(presence)
+                            
+                            # Add download button
+                            csv = df_presence.to_csv(index=False).encode('utf-8')
+                            st.download_button(
+                                label="Download Presence Matrix as CSV",
+                                data=csv,
+                                file_name="interfaces_objects_presence_matrix.csv",
+                                mime="text/csv",
+                                key="matrix_download_presence"
+                            )
+                            
+                            st.dataframe(
+                                df_presence,
+                                use_container_width=True,
+                                height=600
+                            )
+                            
+                            st.caption(f"Full presence matrix: {len(presence)} interfaces")
+                        else:
+                            st.info("No presence data available.")
+                
+                except Exception as e:
+                    st.error(f"Error loading matrix: {str(e)}")
+                    st.exception(e)
+    
+    else:  # Local JSON File
+        st.info("Matrix analysis for Local JSON File is not yet implemented. Please use DuckDB source.")
+
+
 def main():
     """Main application"""
     initialize_session_state()
@@ -1948,7 +2089,22 @@ def main():
     if not st.session_state.authenticated:
         credentials_page()
     else:
-        chat_page()
+        # Sidebar navigation
+        with st.sidebar:
+            st.markdown("### Navigation")
+            page = st.radio(
+                "Select Page",
+                ["💬 Chat", "🌐 Browser Automation", "🔍 Interfaces → Objects Matrix"],
+                key="page_navigation"
+            )
+        
+        if page == "💬 Chat":
+            chat_page()
+        elif page == "🌐 Browser Automation":
+            from src.browser_automation_page import browser_automation_page
+            browser_automation_page()
+        elif page == "🔍 Interfaces → Objects Matrix":
+            interfaces_objects_matrix_page()
 
 if __name__ == "__main__":
     main()

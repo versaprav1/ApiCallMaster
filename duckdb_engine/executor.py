@@ -214,6 +214,137 @@ class DuckDBExecutor:
         except Exception:
             return []
 
+    def get_all_data(self, limit: Optional[int] = None, offset: int = 0) -> List[Dict[str, Any]]:
+        """Return all normalized inventory records from inventory_view.
+
+        This provides a simple, raw list of dictionaries suitable for
+        downstream processing (e.g., Graph RAG ingestion), matching
+        the commonly used field names in the application layer.
+        """
+        if not self.db_path.exists():
+            return []
+
+        try:
+            con = duckdb.connect(str(self.db_path))
+            base_sql = (
+                "SELECT "
+                "  norm_name       AS name,"
+                "  norm_type       AS type,"
+                "  norm_description AS description,"
+                "  norm_sender_name AS sender_name,"
+                "  norm_receiver_name AS receiver_name,"
+                "  metadata,"
+                "  properties,"
+                "  tags,"
+                "  sender,"
+                "  receiver "
+                "FROM inventory_view "
+                "ORDER BY norm_name "
+            )
+
+            if limit is not None:
+                sql = f"{base_sql} LIMIT {int(limit)} OFFSET {int(offset)}"
+            else:
+                sql = base_sql
+
+            rows = con.execute(sql).fetchall()
+            columns = [desc[0] for desc in con.description]
+            con.close()
+            return [dict(zip(columns, row)) for row in rows]
+        except Exception:
+            return []
+    
+    def get_interfaces_objects_matrix(self, limit: Optional[int] = None) -> Dict[str, Any]:
+        """
+        Get interfaces-to-objects presence matrix with summary and details.
+        
+        Returns dict with:
+        - presence_matrix: list of dicts with has_sender/receiver/tags/metadata/properties per interface
+        - summary: counts of interfaces with each object type
+        - detailed: interfaces with any objects present (optional limit)
+        """
+        if not self.db_path.exists():
+            return {"error": "Database not found", "presence_matrix": [], "summary": {}, "detailed": []}
+        
+        try:
+            con = duckdb.connect(str(self.db_path))
+            
+            # Presence matrix
+            presence_sql = """
+            SELECT
+              norm_name                                   AS interface_name,
+              CAST(norm_type AS VARCHAR)                  AS type,
+              (norm_sender_name IS NOT NULL)              AS has_sender,
+              (norm_receiver_name IS NOT NULL)            AS has_receiver,
+              COALESCE(array_length(tags), 0)    > 0       AS has_tags,
+              COALESCE(array_length(metadata), 0) > 0      AS has_metadata,
+              COALESCE(array_length(properties), 0) > 0    AS has_properties
+            FROM inventory_view
+            ORDER BY interface_name
+            """
+            
+            presence_result = con.execute(presence_sql).fetchall()
+            presence_columns = [desc[0] for desc in con.description]
+            presence_matrix = [dict(zip(presence_columns, row)) for row in presence_result]
+            
+            # Summary
+            summary_sql = """
+            SELECT
+              SUM(CASE WHEN norm_sender_name IS NOT NULL THEN 1 ELSE 0 END)  AS interfaces_with_sender,
+              SUM(CASE WHEN norm_receiver_name IS NOT NULL THEN 1 ELSE 0 END) AS interfaces_with_receiver,
+              SUM(CASE WHEN COALESCE(array_length(tags),0) > 0 THEN 1 ELSE 0 END)       AS interfaces_with_tags,
+              SUM(CASE WHEN COALESCE(array_length(metadata),0) > 0 THEN 1 ELSE 0 END)   AS interfaces_with_metadata,
+              SUM(CASE WHEN COALESCE(array_length(properties),0) > 0 THEN 1 ELSE 0 END) AS interfaces_with_properties,
+              COUNT(*) AS total_interfaces
+            FROM inventory_view
+            """
+            
+            summary_result = con.execute(summary_sql).fetchone()
+            summary_columns = [desc[0] for desc in con.description]
+            summary = dict(zip(summary_columns, summary_result))
+            
+            # Detailed (interfaces with any objects)
+            detail_sql = """
+            SELECT
+              norm_name AS interface_name,
+              CAST(norm_type AS VARCHAR) AS type,
+              norm_sender_name, norm_receiver_name,
+              COALESCE(array_length(tags), 0) AS tag_count,
+              COALESCE(array_length(metadata), 0) AS metadata_count,
+              COALESCE(array_length(properties), 0) AS property_count
+            FROM inventory_view
+            WHERE
+              norm_sender_name IS NOT NULL
+              OR norm_receiver_name IS NOT NULL
+              OR COALESCE(array_length(tags),0) > 0
+              OR COALESCE(array_length(metadata),0) > 0
+              OR COALESCE(array_length(properties),0) > 0
+            ORDER BY interface_name
+            """
+            
+            if limit and limit > 0:
+                detail_sql += f" LIMIT {int(limit)}"
+            
+            detail_result = con.execute(detail_sql).fetchall()
+            detail_columns = [desc[0] for desc in con.description]
+            detailed = [dict(zip(detail_columns, row)) for row in detail_result]
+            
+            con.close()
+            
+            return {
+                "presence_matrix": presence_matrix,
+                "summary": summary,
+                "detailed": detailed
+            }
+            
+        except Exception as e:
+            return {
+                "error": str(e),
+                "presence_matrix": [],
+                "summary": {},
+                "detailed": []
+            }
+
 
 def execute_whint_query(whint_query: Dict[str, Any], db_path: str = "duckdb/wic.duckdb") -> Optional[Dict[str, Any]]:
     """

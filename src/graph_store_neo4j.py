@@ -254,7 +254,8 @@ class Neo4jGraphStore:
     def shortest_paths(self, sender_name: str, receiver_name: str, limit: int = 5):
         cypher = """
         MATCH (s:System {name: $sender}), (r:System {name: $receiver})
-        MATCH p = shortestPath((s)<-[:SENT_BY]-(:Interface)-[:RECEIVED_BY]->(r))
+        // Use a direct two-hop pattern through Interface instead of shortestPath
+        MATCH p = (s)<-[:SENT_BY]-(:Interface)-[:RECEIVED_BY]->(r)
         RETURN p
         LIMIT $limit
         """
