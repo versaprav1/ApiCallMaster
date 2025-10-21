@@ -22,6 +22,9 @@ import uuid
 from typing import Dict, Any, Optional, List
 from enum import Enum
 import sys
+import subprocess
+import threading
+from queue import Queue
 
 
 class MCPClientMode(Enum):
@@ -60,12 +63,12 @@ class BrowserUseMCPClient:
         self.local_command = local_command or ["uvx", "browser-use", "--mcp"]
         
         self.process: Optional[subprocess.Popen] = None
-        self.reader: Optional[asyncio.StreamReader] = None
-        self.writer: Optional[asyncio.StreamWriter] = None
         self.request_id = 0
         self.pending_requests: Dict[str, asyncio.Future] = {}
+        self._response_queue: Optional[Queue] = None
+        self._read_thread: Optional[threading.Thread] = None
+        self._running = False
         self.tools: List[Dict[str, Any]] = []
-        self._read_task: Optional[asyncio.Task] = None
         
     async def initialize(self) -> Dict[str, Any]:
         """
@@ -84,20 +87,26 @@ class BrowserUseMCPClient:
         else:  # LOCAL
             cmd = self.local_command
         
-        # Start process using asyncio (proper Windows support)
-        self.process = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
+        # Start process using subprocess.Popen (works in Streamlit on Windows)
+        self.process = subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            bufsize=0  # Unbuffered
         )
         
-        # Get streams directly from process
-        self.reader = self.process.stdout
-        self.writer = self.process.stdin
+        # Create queues for thread-safe communication
+        self._response_queue = Queue()
+        self._running = True
         
-        # Start reading responses
-        self._read_task = asyncio.create_task(self._read_responses())
+        # Start background thread to read responses
+        self._read_thread = threading.Thread(target=self._read_responses_sync, daemon=True)
+        self._read_thread.start()
+        
+        # Also start thread to log stderr for debugging
+        self._stderr_thread = threading.Thread(target=self._log_stderr, daemon=True)
+        self._stderr_thread.start()
         
         # Wait for server to be ready
         await asyncio.sleep(1)
@@ -143,11 +152,11 @@ class BrowserUseMCPClient:
             "tools": [t.get("name") for t in self.tools]
         }
     
-    async def _read_responses(self):
-        """Background task to read responses from MCP server."""
+    def _read_responses_sync(self):
+        """Background thread to read responses from MCP server (synchronous)."""
         try:
-            while True:
-                line = await self.reader.readline()
+            while self._running:
+                line = self.process.stdout.readline()
                 if not line:
                     break
                 
@@ -156,24 +165,46 @@ class BrowserUseMCPClient:
                     line_str = line.decode('utf-8') if isinstance(line, bytes) else line
                     response = json.loads(line_str)
                     
-                    # Handle response
-                    if "id" in response and response["id"] in self.pending_requests:
-                        future = self.pending_requests.pop(response["id"])
-                        if "error" in response:
-                            future.set_exception(Exception(response["error"].get("message", "Unknown error")))
-                        else:
-                            future.set_result(response.get("result"))
+                    # Put response in queue for async processing
+                    self._response_queue.put(response)
                     
                 except json.JSONDecodeError:
                     # Skip non-JSON lines (e.g., debug output, telemetry)
-                    # Uncomment for debugging: print(f"Non-JSON line: {line_str[:100]}", file=sys.stderr)
                     continue
                 except Exception as e:
-                    print(f"Error processing response: {e}", file=sys.stderr)
-                    print(f"Line was: {line_str[:200]}", file=sys.stderr)
+                    print(f"[MCP Client] Error processing response: {e}", file=sys.stderr)
         
         except Exception as e:
-            print(f"Error in read loop: {e}", file=sys.stderr)
+            print(f"[MCP Client] Error in read thread: {e}", file=sys.stderr)
+    
+    def _log_stderr(self):
+        """Background thread to log stderr from MCP server for debugging."""
+        try:
+            while self._running:
+                line = self.process.stderr.readline()
+                if not line:
+                    break
+                
+                try:
+                    # Decode and print stderr for debugging
+                    line_str = line.decode('utf-8') if isinstance(line, bytes) else line
+                    # Only print important messages (errors, warnings)
+                    line_lower = line_str.lower()
+                    if any(keyword in line_lower for keyword in ['error', 'warning', 'failed', 'exception', 'timeout']):
+                        print(f"[Browser-Use] {line_str.strip()}", file=sys.stderr)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    
+    async def _process_response(self, response: Dict[str, Any]):
+        """Process a response from the queue."""
+        if "id" in response and response["id"] in self.pending_requests:
+            future = self.pending_requests.pop(response["id"])
+            if "error" in response:
+                future.set_exception(Exception(response["error"].get("message", "Unknown error")))
+            else:
+                future.set_result(response.get("result"))
     
     async def send_notification(self, method: str, params: Any) -> None:
         """
@@ -183,7 +214,7 @@ class BrowserUseMCPClient:
             method: JSON-RPC method name
             params: Method parameters
         """
-        if not self.writer:
+        if not self.process or not self.process.stdin:
             raise RuntimeError("Client not initialized. Call initialize() first.")
         
         # Build JSON-RPC notification (no id field)
@@ -195,8 +226,8 @@ class BrowserUseMCPClient:
         
         # Send notification
         notification_line = json.dumps(notification) + "\n"
-        self.writer.write(notification_line.encode('utf-8'))
-        await self.writer.drain()
+        self.process.stdin.write(notification_line.encode('utf-8'))
+        self.process.stdin.flush()
     
     async def call_method(self, method: str, params: Any) -> Any:
         """
@@ -209,7 +240,7 @@ class BrowserUseMCPClient:
         Returns:
             Method result
         """
-        if not self.writer:
+        if not self.process or not self.process.stdin:
             raise RuntimeError("Client not initialized. Call initialize() first.")
         
         # Generate unique request ID
@@ -233,16 +264,39 @@ class BrowserUseMCPClient:
         
         # Send request (encode to bytes for binary stream)
         request_line = json.dumps(request) + "\n"
-        self.writer.write(request_line.encode('utf-8'))
-        await self.writer.drain()
+        self.process.stdin.write(request_line.encode('utf-8'))
+        self.process.stdin.flush()
         
-        # Wait for response (with timeout)
+        # Poll queue for response (with timeout)
+        # Use longer timeout for agent tasks
+        timeout = 300.0 if method == "tools/call" else 60.0
+        
         try:
-            result = await asyncio.wait_for(future, timeout=60.0)
-            return result
+            start_time = asyncio.get_event_loop().time()
+            while True:
+                # Check if response arrived
+                if not self._response_queue.empty():
+                    response = self._response_queue.get()
+                    await self._process_response(response)
+                
+                # Check if our future is done
+                if future.done():
+                    return future.result()
+                
+                # Check timeout
+                if asyncio.get_event_loop().time() - start_time > timeout:
+                    self.pending_requests.pop(request_id, None)
+                    # Include params in error for debugging
+                    params_str = json.dumps(params)[:100] if params else "none"
+                    raise TimeoutError(f"Request {method} timeout after {timeout}s. Params: {params_str}")
+                
+                # Small delay to avoid busy-waiting
+                await asyncio.sleep(0.01)
+                
         except asyncio.TimeoutError:
             self.pending_requests.pop(request_id, None)
-            raise TimeoutError(f"Request {method} timed out after 60s")
+            params_str = json.dumps(params)[:100] if params else "none"
+            raise TimeoutError(f"Request {method} timed out. Params: {params_str}")
     
     async def call_tool(self, tool_name: str, arguments: Dict[str, Any]) -> Any:
         """
@@ -348,19 +402,15 @@ class BrowserUseMCPClient:
         except:
             pass
         
-        # Cancel read task
-        if self._read_task:
-            self._read_task.cancel()
-            try:
-                await self._read_task
-            except asyncio.CancelledError:
-                pass
+        # Stop the read thread
+        self._running = False
+        if hasattr(self, '_read_thread') and self._read_thread.is_alive():
+            self._read_thread.join(timeout=2)
         
-        # Close writer
-        if self.writer:
+        # Close stdin
+        if self.process and self.process.stdin:
             try:
-                self.writer.close()
-                await self.writer.wait_closed()
+                self.process.stdin.close()
             except:
                 pass
         
@@ -368,10 +418,10 @@ class BrowserUseMCPClient:
         if self.process:
             try:
                 self.process.terminate()
-                await asyncio.wait_for(self.process.wait(), timeout=5)
-            except asyncio.TimeoutError:
+                self.process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
                 self.process.kill()
-                await self.process.wait()
+                self.process.wait()
     
     def __repr__(self):
         return f"BrowserUseMCPClient(mode={self.mode.value}, container={self.docker_container})"

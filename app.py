@@ -1239,7 +1239,7 @@ def chat_page():
     
     # Data Source Selector
     with st.expander("Data Source", expanded=False):
-        source = st.radio("Select data source", ["API", "Local JSON File", "Local Engine (DuckDB)"], index=0)
+        source = st.radio("Select data source", ["API", "Local JSON File", "Local Engine (DuckDB)", "Neo4j Graph"], index=0)
         local_file = ""
         duckdb_path = ""
         if source == "Local JSON File":
@@ -1249,6 +1249,42 @@ def chat_page():
             default_duckdb = str(Path("duckdb_engine/wic.duckdb").resolve())
             duckdb_path = st.text_input("DuckDB database path", value=default_duckdb, help="Path to DuckDB database file")
             st.info("🚀 DuckDB Engine: Always fresh execution, no caching")
+        elif source == "Neo4j Graph":
+            st.info("🕸️ Neo4j Graph: Relationship analysis using graph database")
+            st.markdown("**Perfect for:** Finding connections, paths, and relationships between systems")
+            st.markdown("**Neo4j Configuration:**")
+            col1, col2 = st.columns(2)
+            with col1:
+                neo4j_uri = st.text_input("Neo4j URI", value=os.getenv("NEO4J_URI", "bolt://localhost:7687"), help="Neo4j connection URI")
+                neo4j_user = st.text_input("Neo4j User", value=os.getenv("NEO4J_USER", "neo4j"), help="Neo4j username")
+            with col2:
+                neo4j_password = st.text_input("Neo4j Password", value=os.getenv("NEO4J_PASSWORD", ""), type="password", help="Neo4j password")
+            
+            # Test Neo4j connection
+            if st.button("Test Neo4j Connection", key="test_neo4j"):
+                try:
+                    from src.graph_store_neo4j import Neo4jGraphStore
+                    store = Neo4jGraphStore(uri=neo4j_uri, user=neo4j_user, password=neo4j_password)
+                    result = store.run_tx("MATCH (n) RETURN count(n) as total")
+                    total_nodes = result[0]['total'] if result else 0
+                    store.close()
+                    st.success(f"✅ Connected to Neo4j! Found {total_nodes} nodes.")
+                except Exception as e:
+                    st.error(f"❌ Neo4j connection failed: {str(e)}")
+                    st.info("💡 Make sure Neo4j is running and credentials are correct.")
+            
+            # Show example queries for Neo4j
+            with st.expander("💡 Example Neo4j Graph Queries", expanded=False):
+                st.markdown("""
+                **Relationship Queries:**
+                - "Show all systems connected to Salesforce"
+                - "What is the path from SAP to Azure?"
+                - "Find all interfaces that connect to MuleSoft"
+                - "Show the data flow between System A and System B"
+                - "What systems are 2 hops away from SAP?"
+                
+                **Note:** These queries only work when Neo4j Graph is selected as the data source.
+                """)
 
     # Sidebar with connection info
     with st.sidebar:
@@ -1466,6 +1502,12 @@ def chat_page():
         "List all datasources",
         "List all systems containing 'SAP'",
         "List all dataflows containing 'sync'",
+        # Neo4j Graph queries (only work with Neo4j Graph source)
+        "Show all systems connected to Salesforce",
+        "What is the path from SAP to Azure?",
+        "Find all interfaces that connect to MuleSoft",
+        "Show the data flow between System A and System B",
+        "What systems are 2 hops away from SAP?",
     ]
     preset = st.selectbox("Example Presets", presets, index=0, help="Select to prefill a query example")
 
@@ -1488,14 +1530,25 @@ def chat_page():
                 st.error(f"No API key found for the selected model's provider. Please add the API key in your credentials to use this model.")
                 return
             with st.spinner("Processing your question..."):
-                # Step 1: Route query to appropriate method
-                st.info("🔍 Analyzing your question and routing to best method...")
+                # Step 1: Determine data source type for routing
+                # Map source selection to routing data source types
+                if source == "Local JSON File":
+                    data_source_type = "local_json"
+                elif source == "Local Engine (DuckDB)":
+                    data_source_type = "duckdb"
+                elif source == "Neo4j Graph":
+                    data_source_type = "neo4j"
+                else:  # API
+                    data_source_type = "api"
+                
+                # Step 2: Route query to appropriate method based on data source
+                st.info(f"🔍 Analyzing your question and routing to best method for {data_source_type}...")
                 
                 # Initialize method router
                 method_router = MethodRouter(st.session_state.credentials.get('openai_key', ''))
                 
-                # Route the query
-                routing_result = method_router.route_query(user_question)
+                # Route the query with data source awareness
+                routing_result = method_router.route_query(user_question, data_source=data_source_type)
                 method_name = routing_result["method_name"]
                 method_params = routing_result["method_params"]
                 routing_info = routing_result["routing_info"]
@@ -1503,64 +1556,37 @@ def chat_page():
                 # Show routing information
                 with st.expander("🔀 Query Routing", expanded=False):
                     st.json({
+                        "data_source": data_source_type,
                         "selected_method": method_name,
+                        "routing_logic": {
+                            "local_json": "→ vector_rag (simple vector search)",
+                            "duckdb": "→ db_lookup (direct SQL queries)",
+                            "neo4j": "→ graph_rag (graph relationships)",
+                            "api": "→ intent-based routing"
+                        },
                         "requires_graph": routing_info["intent"].get("requires_graph", False),
                         "query_type": routing_info["intent"].get("query_type", "api"),
                         "graph_seeds": routing_info["intent"].get("graph_seeds", []),
                         "enabled_methods": routing_info["enabled_methods"]
                     })
                 
-                # Handle graph_rag method
+                # Handle graph_rag method (Neo4j only)
                 if method_name == "graph_rag":
-                    st.info("🕸️ Using Graph RAG for relationship analysis...")
+                    st.info("🕸️ Using Graph RAG for Neo4j relationship analysis...")
                     start_time = datetime.now()
                     try:
-                        # Load data for graph processing
-                        if source == "Local Engine (DuckDB)":
-                            duckdb_executor = DuckDBExecutor(duckdb_path)
-                            data = duckdb_executor.get_all_data()
-                        elif source == "Local JSON File":
-                            # Load local JSON data
-                            try:
-                                with open(local_file, 'r', encoding='utf-8') as f:
-                                    data = json.load(f)
-                            except Exception as e:
-                                st.error(f"Failed to load local JSON file: {str(e)}")
-                                # Log the error
-                                st.session_state.response_logger.log_response(
-                                    question=user_question,
-                                    answer="",
-                                    status="error",
-                                    method_used="graph_rag",
-                                    model_used=selected_model,
-                                    data_source=source,
-                                    error_message=f"Failed to load local JSON file: {str(e)}",
-                                    error_type="FileLoadError"
-                                )
-                                return
-                        else:  # API
-                            # Create API query for graph processing
-                            api_query = create_api_query(user_question, st.session_state.selected_model)
-                            if api_query:
-                                api_endpoint = determine_api_endpoint(api_query, st.session_state.credentials['api_url'])
-                                data = execute_api_query(api_query, st.session_state.credentials)
-                            else:
-                                st.error("Failed to create API query for graph processing.")
-                                # Log the error
-                                st.session_state.response_logger.log_response(
-                                    question=user_question,
-                                    answer="",
-                                    status="error",
-                                    method_used="graph_rag",
-                                    model_used=selected_model,
-                                    data_source=source,
-                                    error_message="Failed to create API query for graph processing",
-                                    error_type="QueryCreationError"
-                                )
-                                return
+                        # For Neo4j Graph source, use the provided credentials
+                        if source == "Neo4j Graph":
+                            # Update environment variables with UI values
+                            if 'neo4j_uri' in locals():
+                                os.environ['NEO4J_URI'] = neo4j_uri
+                            if 'neo4j_user' in locals():
+                                os.environ['NEO4J_USER'] = neo4j_user
+                            if 'neo4j_password' in locals():
+                                os.environ['NEO4J_PASSWORD'] = neo4j_password
                         
-                        # Execute graph_rag
-                        method_params["data"] = data
+                        # GraphRAG works directly with Neo4j - no local data needed
+                        # It will query Neo4j database for relationships
                         result, meta = method_router.execute_method(method_name, method_params)
                         
                         # Calculate execution time
@@ -1573,7 +1599,7 @@ def chat_page():
                             status="success",
                             method_used="graph_rag",
                             model_used=selected_model,
-                            data_source=source,
+                            data_source="neo4j",
                             intent=routing_info["intent"].get("query_type"),
                             requires_graph=routing_info["intent"].get("requires_graph", False),
                             query_type=routing_info["intent"].get("query_type"),
@@ -1587,7 +1613,7 @@ def chat_page():
                             }
                         )
                         
-                        st.markdown("### Answer (from Graph RAG)")
+                        st.markdown("### Answer (from Neo4j Graph RAG)")
                         st.markdown(result)
                         
                         with st.expander("Graph Analysis Details"):
@@ -1612,7 +1638,7 @@ def chat_page():
                             status="error",
                             method_used="graph_rag",
                             model_used=selected_model,
-                            data_source=source,
+                            data_source="neo4j",
                             intent=routing_info["intent"].get("query_type"),
                             requires_graph=routing_info["intent"].get("requires_graph", False),
                             execution_time_ms=execution_time,
@@ -1622,9 +1648,68 @@ def chat_page():
                         )
                         
                         st.error(f"Graph RAG failed: {str(e)}")
-                        st.info("🔄 Falling back to standard processing...")
+                        st.info("💡 Tip: Make sure Neo4j is running and contains data.")
+                        return
                 
-                # For other methods, continue with standard processing
+                # Handle vector_rag method (Local JSON with simple RAG)
+                if method_name == "vector_rag":
+                    st.info("🔍 Using Vector RAG for semantic search...")
+                    start_time = datetime.now()
+                    try:
+                        # Load data for vector search
+                        if source == "Local JSON File":
+                            try:
+                                with open(local_file, 'r', encoding='utf-8') as f:
+                                    data = json.load(f)
+                                    if isinstance(data, dict) and 'data' in data:
+                                        data = data['data']
+                            except Exception as e:
+                                st.error(f"Failed to load local JSON file: {str(e)}")
+                                return
+                        else:
+                            st.error("Vector RAG is only supported for Local JSON File source.")
+                            return
+                        
+                        # Execute vector_rag
+                        method_params["data"] = data
+                        result, meta = method_router.execute_method(method_name, method_params)
+                        
+                        # Calculate execution time
+                        execution_time = (datetime.now() - start_time).total_seconds() * 1000
+                        
+                        # Log successful response
+                        st.session_state.response_logger.log_response(
+                            question=user_question,
+                            answer=result,
+                            status="success",
+                            method_used="vector_rag",
+                            model_used=selected_model,
+                            data_source="local_json",
+                            intent=routing_info["intent"].get("query_type"),
+                            execution_time_ms=execution_time,
+                            metadata=meta
+                        )
+                        
+                        st.markdown("### Answer (from Vector RAG)")
+                        st.markdown(result)
+                        
+                        with st.expander("Vector Search Details"):
+                            st.json(meta)
+                        
+                        return
+                        
+                    except Exception as e:
+                        st.error(f"Vector RAG failed: {str(e)}")
+                        return
+                
+                # Handle db_lookup method (DuckDB with direct SQL)
+                if method_name == "db_lookup":
+                    st.info("🗄️ Using DuckDB for direct SQL queries...")
+                    start_time = datetime.now()
+                    # Continue with DuckDB processing below
+                    # Don't return yet - let it flow to DuckDB section
+                
+                # For standard processing (API, DuckDB, or Local JSON fallback)
                 # Step 2: Create API query (fallback)
                 st.info("🔍 Creating API query...")
                 api_query = create_api_query(user_question, st.session_state.selected_model)

@@ -17,7 +17,8 @@
 #########################################################################################
 
 
-FROM python:3.12-slim
+# Use Playwright Python base image with browsers preinstalled (Python 3.12)
+FROM mcr.microsoft.com/playwright/python:v1.48.0-noble
 
 LABEL name="browseruse" \
     maintainer="Nick Sweeting <dockerfile@browser-use.com>" \
@@ -122,18 +123,20 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-$TARGETARCH$T
     && apt-get install -qq -y --no-install-recommends \
         # 1. packaging dependencies
         apt-transport-https ca-certificates apt-utils gnupg2 unzip curl wget grep \
-        # 2. docker and init system dependencies:
+        # 2. python venv support
+        python3-venv \
+        # 3. docker and init system dependencies:
         # dumb-init gosu cron zlib1g-dev \
-        # 3. frivolous CLI helpers to make debugging failed archiving easierL
+        # 4. frivolous CLI helpers to make debugging failed archiving easierL
         nano iputils-ping dnsutils jq \
         # tree yq procps \
-        # 4. browser dependencies: (auto-installed by playwright install --with-deps chromium)
+        # 5. browser dependencies: (auto-installed by playwright install --with-deps chromium)
      #    libnss3 libxss1 libasound2 libx11-xcb1 \
      #    fontconfig fonts-ipafont-gothic fonts-wqy-zenhei fonts-thai-tlwg fonts-khmeros fonts-kacst fonts-symbola fonts-noto fonts-freefont-ttf \
      #    at-spi2-common fonts-liberation fonts-noto-color-emoji fonts-tlwg-loma-otf fonts-unifont libatk-bridge2.0-0 libatk1.0-0 libatspi2.0-0 libavahi-client3 \
      #    libavahi-common-data libavahi-common3 libcups2 libfontenc1 libice6 libnspr4 libnss3 libsm6 libunwind8 \
      #    libxaw7 libxcomposite1 libxdamage1 libxfont2 \
-     #    # 5. x11/xvfb dependencies:
+     #    # 6. x11/xvfb dependencies:
      #    libxkbfile1 libxmu6 libxpm4 libxt6 x11-xkb-utils x11-utils xfonts-encodings \
      #    xfonts-scalable xfonts-utils xserver-common xvfb \
      && rm -rf /var/lib/apt/lists/*
@@ -146,50 +149,28 @@ COPY pyproject.toml uv.lock* /app/
 
 RUN --mount=type=cache,target=/root/.cache,sharing=locked,id=cache-$TARGETARCH$TARGETVARIANT \
     echo "[+] Setting up venv using uv in $VENV_DIR..." \
+    && ln -sf /usr/bin/python3 /usr/bin/python \
     && ( \
      which uv && uv --version \
-     && uv venv \
+     && python3 -m venv $VENV_DIR \
+     && . $VENV_DIR/bin/activate \
      && which python | grep "$VENV_DIR" \
      && python --version \
-    ) | tee -a /VERSION.txt
-
-# Install playwright using pip (with version from pyproject.toml)
-RUN --mount=type=cache,target=/root/.cache,sharing=locked,id=cache-$TARGETARCH$TARGETVARIANT \
-     echo "[+] Installing playwright via pip using version from pyproject.toml..." \
-     && ( \
-        PLAYWRIGHT_VERSION=$(grep -E "playwright>=" pyproject.toml | grep -o "[0-9]\+\.[0-9]\+\.[0-9]\+" | head -1) \
-        && PATCHRIGHT_VERSION=$(grep -E "patchright>=" pyproject.toml | grep -o "[0-9]\+\.[0-9]\+\.[0-9]\+" | head -1) \
-        && echo "Installing playwright==$PLAYWRIGHT_VERSION patchright==$PATCHRIGHT_VERSION" \
-        && uv pip install playwright==$PLAYWRIGHT_VERSION patchright==$PATCHRIGHT_VERSION \
-        && which playwright \
-        && playwright --version \
-        && echo -e '\n\n' \
-     ) | tee -a /VERSION.txt
-
-# Install Chromium using playwright
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-$TARGETARCH$TARGETVARIANT \
-    --mount=type=cache,target=/root/.cache,sharing=locked,id=cache-$TARGETARCH$TARGETVARIANT \
-    echo "[+] Installing chromium apt pkgs and binary to /root/.cache/ms-playwright..." \
-    && apt-get update -qq \
-    && playwright install --with-deps --no-shell chromium \
-    # && playwright install --with-deps chrome \
-    && rm -rf /var/lib/apt/lists/* \
-    && export CHROME_BINARY="$(python -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')" \
-    && ln -s "$CHROME_BINARY" /usr/bin/chromium-browser \
-    && ln -s "$CHROME_BINARY" /app/chromium-browser \
-    && mkdir -p "/home/${BROWSERUSE_USER}/.config/chromium/Crash Reports/pending/" \
-    && chown -R "$BROWSERUSE_USER:$BROWSERUSE_USER" "/home/${BROWSERUSE_USER}/.config" \
-    && ( \
-        which chromium-browser && /usr/bin/chromium-browser --version \
-        && echo -e '\n\n' \
     ) | tee -a /VERSION.txt
 
 RUN --mount=type=cache,target=/root/.cache,sharing=locked,id=cache-$TARGETARCH$TARGETVARIANT \
      echo "[+] Installing browser-use pip sub-dependencies..." \
      && ( \
-        uv sync --all-extras --no-dev --no-install-project \
+        uv sync --all-extras --no-dev --no-install-project --python $VENV_DIR/bin/python3 \
         && echo -e '\n\n' \
      ) | tee -a /VERSION.txt
+
+# Install Playwright browsers after dependencies are installed
+RUN --mount=type=cache,target=/root/.cache,sharing=locked,id=cache-$TARGETARCH$TARGETVARIANT \
+    echo "[+] Installing Playwright browsers..." \
+    && . $VENV_DIR/bin/activate \
+    && playwright install chromium \
+    && echo "[+] Playwright Chromium installed successfully" | tee -a /VERSION.txt
 
 # Copy the rest of the browser-use codebase
 COPY . /app
@@ -198,7 +179,7 @@ COPY . /app
 RUN --mount=type=cache,target=/root/.cache,sharing=locked,id=cache-$TARGETARCH$TARGETVARIANT \
      echo "[+] Installing browser-use pip library from source..." \
      && ( \
-        uv sync --all-extras --locked --no-dev \
+        uv sync --all-extras --locked --no-dev --python $VENV_DIR/bin/python3 \
         && which browser-use \
         && browser-use --version 2>&1 \
         && echo -e '\n\n' \

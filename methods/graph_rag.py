@@ -56,46 +56,48 @@ def _extract_names_from_query(q: str) -> List[str]:
 
 
 def run(query: str, data: List[Dict[str, Any]] | None = None, max_hops: int = 2, path_limit: int = 5, **kwargs):
+    """
+    Graph RAG: Query Neo4j graph database for relationship analysis
+    
+    This method ONLY works with Neo4j graph database.
+    It does NOT ingest data - data must be pre-loaded into Neo4j.
+    
+    For data ingestion, use separate ingestion scripts or tools.
+    
+    Args:
+        query: User query to analyze
+        data: DEPRECATED - No longer used. Data must be pre-loaded in Neo4j
+        max_hops: Maximum hops for neighborhood search
+        path_limit: Maximum number of paths to return
+        **kwargs: Additional parameters
+    
+    Returns:
+        Tuple of (summary: str, metadata: dict)
+    """
     backend = os.getenv("GRAPH_BACKEND", "neo4j").lower()
     if backend != "neo4j":
         raise NotImplementedError("Only Neo4j backend is implemented currently. Set GRAPH_BACKEND=neo4j.")
 
     # Lazy import to avoid hard dependency when unused
     from src.graph_store_neo4j import Neo4jGraphStore
-    from src.data_adapter import adapt_data_for_graph_rag, analyze_data_structure
 
     # Debug information
     debug_info = []
-    debug_info.append(f"🔍 Graph RAG Debug Info:")
+    debug_info.append(f"🔍 Graph RAG - Neo4j Query Mode:")
     debug_info.append(f"  • Query: '{query}'")
     debug_info.append(f"  • Backend: {backend}")
     debug_info.append(f"  • Max hops: {max_hops}")
     debug_info.append(f"  • Path limit: {path_limit}")
-    debug_info.append(f"  • Data provided: {data is not None}")
+    debug_info.append(f"  • Mode: Query existing Neo4j data (no ingestion)")
+
+    # Warn if data was provided (it's deprecated)
     if data:
-        debug_info.append(f"  • Data records count: {len(data)}")
-        if len(data) > 0:
-            debug_info.append(f"  • Sample data keys: {list(data[0].keys()) if isinstance(data[0], dict) else 'Not a dict'}")
+        debug_info.append(f"  • ⚠️ WARNING: 'data' parameter is deprecated and will be ignored")
+        debug_info.append(f"  • ⚠️ Graph RAG only queries existing Neo4j data")
+        debug_info.append(f"  • ⚠️ For data ingestion, use separate ingestion scripts")
 
     store = Neo4jGraphStore()
     try:
-        # Optionally ingest records if provided (best-effort)
-        if data:
-            debug_info.append(f"  • Analyzing data structure...")
-            analysis = analyze_data_structure(data)
-            debug_info.append(f"  • Records with sender: {analysis['records_with_sender']}")
-            debug_info.append(f"  • Records with receiver: {analysis['records_with_receiver']}")
-            debug_info.append(f"  • Records with both: {analysis['records_with_both']}")
-            debug_info.append(f"  • Salesforce mentions: {analysis['salesforce_mentions']}")
-            
-            debug_info.append(f"  • Adapting data for Graph RAG...")
-            adapted_data = adapt_data_for_graph_rag(data)
-            debug_info.append(f"  • Adapted {len(adapted_data)} records")
-            
-            debug_info.append(f"  • Ingesting {len(adapted_data)} records into Neo4j...")
-            store.ensure_constraints()
-            store.bulk_upsert(adapted_data)
-            debug_info.append(f"  • ✅ Data ingestion completed")
 
         # Extract seeds from query
         seeds = _extract_names_from_query(query)

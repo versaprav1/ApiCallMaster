@@ -139,6 +139,9 @@ def browser_automation_page():
             """)
         return
     
+    # Important notes
+    st.info("ℹ️ **Note:** The browser runs **headless** (no visible window). Use the Browser State tab to see screenshots and page content.")
+    
     # Main content area
     tab1, tab2, tab3 = st.tabs(["🤖 Agent Tasks", "🎮 Manual Control", "📊 Browser State"])
     
@@ -173,7 +176,8 @@ def browser_automation_page():
             run_agent = st.button("▶️ Run Agent", type="primary", disabled=not task.strip())
         
         if run_agent and task.strip():
-            with st.spinner("🤖 Agent is working on your task..."):
+            st.warning("⚠️ Agent tasks can take 2-5 minutes! The agent needs to plan, navigate, and execute multiple steps.")
+            with st.spinner("🤖 Agent is working... This may take several minutes. Please be patient!"):
                 start_time = datetime.now()
                 try:
                     result = _run_async(
@@ -209,25 +213,49 @@ def browser_automation_page():
         st.markdown("### Manual Browser Control")
         st.markdown("Use individual tools to control the browser step by step.")
         
+        # Quick test section
+        st.markdown("#### Quick Test")
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            st.text("Test navigation to example.com")
+        with col2:
+            if st.button("🧪 Test"):
+                with st.spinner("Testing... (may take 30-60 seconds on first run)"):
+                    try:
+                        start = datetime.now()
+                        result = _run_async(st.session_state.browser_client.navigate("https://example.com"))
+                        duration = (datetime.now() - start).total_seconds()
+                        st.success(f"✅ Test passed! ({duration:.1f}s)")
+                    except Exception as e:
+                        st.error(f"❌ Test failed: {str(e)}")
+        
+        st.markdown("---")
+        
         # Navigation section
         st.markdown("#### Navigation")
+        st.warning("⚠️ First navigation takes 30-60s to start Chromium. Be patient!")
         col1, col2, col3 = st.columns([3, 1, 1])
         with col1:
-            url = st.text_input("URL", value="https://example.com", key="manual_url")
+            url = st.text_input("URL", value="https://whintic-test.cfapps.eu10.hana.ondemand.com/", key="manual_url")
         with col2:
             if st.button("🌐 Navigate"):
-                try:
-                    result = _run_async(st.session_state.browser_client.navigate(url))
-                    st.success(f"✅ Navigated to {url}")
-                except Exception as e:
-                    st.error(f"Failed: {str(e)}")
+                with st.spinner(f"Navigating to {url}... (may take 30-60s)"):
+                    try:
+                        start = datetime.now()
+                        result = _run_async(st.session_state.browser_client.navigate(url))
+                        duration = (datetime.now() - start).total_seconds()
+                        st.success(f"✅ Navigated to {url} ({duration:.1f}s)")
+                        st.info("💡 Go to 'Browser State' tab and click 'Refresh State' to see the page")
+                    except Exception as e:
+                        st.error(f"Failed: {str(e)}")
         with col3:
             if st.button("⬅️ Back"):
-                try:
-                    result = _run_async(st.session_state.browser_client.go_back())
-                    st.success("✅ Went back")
-                except Exception as e:
-                    st.error(f"Failed: {str(e)}")
+                with st.spinner("Going back..."):
+                    try:
+                        result = _run_async(st.session_state.browser_client.go_back())
+                        st.success("✅ Went back")
+                    except Exception as e:
+                        st.error(f"Failed: {str(e)}")
         
         st.markdown("---")
         

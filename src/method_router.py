@@ -23,9 +23,14 @@ class MethodRouter:
         self.graph_max_hops = int(os.getenv('GRAPH_MAX_HOPS', '2'))
         self.graph_path_limit = int(os.getenv('GRAPH_PATH_LIMIT', '5'))
     
-    def route_query(self, user_question: str, **kwargs) -> Dict[str, Any]:
+    def route_query(self, user_question: str, data_source: str = "api", **kwargs) -> Dict[str, Any]:
         """
-        Route a user question to the appropriate method
+        Route a user question to the appropriate method based on data source and intent
+        
+        Args:
+            user_question: The user's question
+            data_source: Data source type ("api", "local_json", "duckdb", "neo4j")
+            **kwargs: Additional parameters
         
         Returns:
             Dict with method_name, method_params, and routing_info
@@ -33,8 +38,8 @@ class MethodRouter:
         # Analyze query intent
         intent = self.nlp_processor.analyze_query_intent(user_question)
         
-        # Determine which method to use
-        method_name = self._select_method(intent)
+        # Determine which method to use based on data source and intent
+        method_name = self._select_method(intent, data_source)
         
         # Prepare method parameters
         method_params = self._prepare_method_params(method_name, intent, **kwargs)
@@ -44,15 +49,35 @@ class MethodRouter:
             "method_params": method_params,
             "routing_info": {
                 "intent": intent,
+                "data_source": data_source,
                 "enabled_methods": self.enabled_methods,
                 "method_priority": self.method_priority
             }
         }
     
-    def _select_method(self, intent: Dict[str, Any]) -> str:
-        """Select the best method based on intent and configuration"""
+    def _select_method(self, intent: Dict[str, Any], data_source: str = "api") -> str:
+        """
+        Select the best method based on intent, data source, and configuration
         
-        # If graph is required and enabled, use graph_rag
+        Data Source Routing:
+            - local_json: Always use vector_rag (simple vector search)
+            - duckdb: Always use db_lookup (direct SQL queries)
+            - neo4j: Always use graph_rag (graph relationships)
+            - api: Use intent-based routing with priority
+        """
+        
+        # Explicit data source routing (takes precedence)
+        if data_source == "local_json":
+            return 'vector_rag'
+        
+        elif data_source == "duckdb":
+            return 'db_lookup'
+        
+        elif data_source == "neo4j":
+            return 'graph_rag'
+        
+        # API mode: use intent-based routing
+        # Only use graph_rag if explicitly required by intent
         if intent.get('requires_graph', False) and 'graph_rag' in self.enabled_methods:
             return 'graph_rag'
         
